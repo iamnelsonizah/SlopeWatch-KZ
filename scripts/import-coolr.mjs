@@ -32,6 +32,15 @@ const NOTES = {
   7260: 'NASA COOLR report point; this is not a mapped landslide boundary. NASA files the trigger as a dam collapse; its description reports a moraine-dammed lake overflowing at the Kargaly glacier.',
 };
 
+// NASA files records under the region names of their time, so the region comes from the current map instead.
+const regions = JSON.parse(await readFile('public/data/kz-adm1.geojson', 'utf8')).features;
+const inRing = (x, y, ring) => ring.reduce((hit, [x1, y1], i) => {
+  const [x2, y2] = ring[(i + 1) % ring.length];
+  return (y1 > y) !== (y2 > y) && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1 ? !hit : hit;
+}, false);
+const regionOf = (x, y) => regions.find(({ geometry: g }) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
+  .some(([outer, ...holes]) => inRing(x, y, outer) && !holes.some((h) => inRing(x, y, h))))?.properties.shapeName;
+
 async function fetchPage(offset) {
   const url = new URL(SERVICE);
   url.search = new URLSearchParams({
@@ -80,7 +89,7 @@ function mapRecord(feature) {
     name: { en: title, ru: TITLES[title]?.ru ?? '', kk: TITLES[title]?.kk ?? '' },
     lat: Number(lat.toFixed(6)),
     lon: Number(lon.toFixed(6)),
-    region: String(p.admin_division_name || p.country_name || 'Kazakhstan'),
+    region: regionOf(lon, lat) || String(p.admin_division_name || p.country_name || 'Kazakhstan'),
     verification: 'C',
     ...(eventYear ? { year: eventYear } : {}),
     ...(TRIGGERS[p.landslide_trigger] ? { trigger: TRIGGERS[p.landslide_trigger] } : {}),

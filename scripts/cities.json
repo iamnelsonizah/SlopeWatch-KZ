@@ -7,7 +7,7 @@
  },
  "positions": "OpenStreetMap place nodes (© OpenStreetMap contributors, ODbL), read 2026-12-24 and compared with GeoNames, and with Wikidata where it had a match; Otegen Batyr from GeoNames (CC BY 4.0).",
  "rule": "Every settlement of at least 15,000 people in the table, plus a few smaller towns kept from the earlier list. Figures are for the settlement itself, not its administrative area (г.а.).",
- "exceptions": "Boralday is not in the table and uses the 2021 census (via citypopulation.de). Baikonur is left out: it lies outside the Natural Earth border used here. Balyqshy merged into Atyrau in 2013. Oytal was dropped: no current source supports its old figure of 22,673.",
+ "exceptions": "Boralday is not in the table and uses the 2021 census (via citypopulation.de). Balyqshy merged into Atyrau in 2013. Oytal was dropped: no current source supports its old figure of 22,673.",
  "places": {
   "Almaty": {
    "row": "город Алматы",
@@ -744,6 +744,13 @@
    "lon": 66.3139,
    "lat": 51.0991,
    "pos": "OSM node 410079696"
+  },
+  "Baikonur": {
+   "row": "город Байконыр",
+   "pop": 30052,
+   "lon": 63.3209,
+   "lat": 45.6322,
+   "pos": "OSM node 271092323"
   }
  }
 }

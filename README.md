@@ -1,6 +1,6 @@
 # Kazakhstan Landslide and Earthquake Atlas
 
-A screening atlas of faults, earthquakes, slopes, mudflows and rain triggers for Kazakhstan, built with **Next.js 14**, **MapLibre GL JS** and TypeScript.
+A screening atlas of faults, earthquakes, slopes, mudflows and rain triggers for Kazakhstan, built with **Next.js 16**, **MapLibre GL JS** and TypeScript.
 It shares its design with the Kazakhstan Water Atlas: a national border and "Focus on Kazakhstan" mask, verification levels A/B/C, trilingual names, and shareable views.
 
 > Screening information only. This is not an official hazard map and must not be used for engineering, land-use or insurance decisions.
@@ -25,7 +25,7 @@ Without keys the basemap uses OpenFreeMap vector tiles for sharp, switchable lab
 | Slope angle | Same tiles | Computed in the browser by a custom `slope://` tile protocol |
 | Susceptibility screening | Slope, fault proximity, wet-conditions scenario | Computed in the browser by `susc://`; weights are adjustable and shown on screen |
 | Rain triggers | Open-Meteo | Model-based estimates at 11 reference points, last 7 and next 3 days; not station observations |
-| Events, lakes, mitigation | Curated records | `lib/events.ts` (8 landmarks) and `lib/events.documented.ts` (dated landslides and mudflows, each with its sources); extend with the importer |
+| Events, lakes, mitigation | Curated records | `lib/events.ts` (9 landmarks) and `lib/events.documented.ts` (dated landslides and mudflows, each with its sources); extend with the importer |
 | Elevation profile | Terrarium tiles | Draw a line; shows climb, steepest step and every mapped fault crossed |
 | Place report | Terrain tiles, faults, USGS, Open-Meteo, atlas records | Click empty map, or search for a city or landmark: slope, elevation, nearest mapped fault, rain, M4+ earthquakes and records within 50 km. The link reopens the report; a "Near me" position is not added to it as a report |
 | Exposure | OpenStreetMap city points, official populations (Bureau of National Statistics, 1 October 2026), faults | Distance to nearest mapped fault, quake counts |
@@ -49,12 +49,17 @@ The app shows these limits to users: a notice on first visit (reopen it with the
 
 | Command | What it does |
 | --- | --- |
-| `npm run data` | Rebuilds faults, cities and the context buffer from GEM, Natural Earth and `scripts/cities.json` (`pip install shapely`) |
+| `npm run data` | Rebuilds faults, cities and the context buffer from GEM and `scripts/cities.json` (`pip install shapely`) |
+| `npm run regions` | Rebuilds the 17 regions and 3 cities of national status from OpenStreetMap (`pip install "shapely>=2.1"`); run `npm run data` afterwards |
 | `npm run import:landslides -- glc.csv` | Imports NASA GLC records inside Kazakhstan into `lib/places.imported.json` |
 | `npm run import:coolr` | Refreshes the checked-in Kazakhstan point snapshot from NASA's public COOLR feature service |
 | `npm run import:faults -- faults.geojson "Source name"` | Adds fault traces to the fault layer |
 
 Add `--dry` to preview an import.
+
+## Tests
+
+`npm test` checks every record (sources, dates, region, translations), the region map, city data, the slope, fault-distance and b-value calculations, and place search. It needs no network and takes a few seconds. Run it after changing data or code, and before a deploy.
 
 ## Community reports
 

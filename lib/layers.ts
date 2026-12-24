@@ -26,7 +26,7 @@ export const LAYERS: LayerDef[] = [
   { id: 'cities', label: 'Cities', group: 'Exposure and context', source: 'OpenStreetMap, Bureau of National Statistics', legend: [{ color: '#27353c', label: 'City; size follows population', kind: 'dot' }] },
   { id: 'rivers', label: 'Rivers', group: 'Exposure and context', source: 'Natural Earth', legend: [{ color: '#2d86c4', label: 'Rivers', kind: 'line' }] },
   { id: 'lakes', label: 'Lakes', group: 'Exposure and context', source: 'Natural Earth', legend: [{ color: '#a9d3ee', label: 'Lakes and seas' }] },
-  { id: 'regions', label: 'Regions', group: 'Exposure and context', source: 'Natural Earth administrative boundaries', legend: [{ color: '#6b7c85', label: 'Region boundaries', kind: 'line' }] },
+  { id: 'regions', label: 'Regions', group: 'Exposure and context', source: 'OpenStreetMap administrative boundaries', legend: [{ color: '#6b7c85', label: 'Region boundaries', kind: 'line' }] },
   { id: 'reports', label: 'My hazard notes', group: 'Community', source: 'Notes saved in this browser (unverified)', legend: [{ color: '#27353c', label: 'Hazard note saved on this device', kind: 'dot' }] },
 ];
 export const LAYER_GROUPS: LayerDef['group'][] = ['Tectonics', 'Slopes and terrain', 'Triggers', 'Exposure and context', 'Community'];

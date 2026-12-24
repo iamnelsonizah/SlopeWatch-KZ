@@ -9,19 +9,22 @@
     "data": "python3 scripts/build-data.py",
     "import:landslides": "node scripts/import-landslides.mjs",
     "import:coolr": "node scripts/import-coolr.mjs",
-    "import:faults": "node scripts/import-faults.mjs"
+    "import:faults": "node scripts/import-faults.mjs",
+    "test": "vitest run",
+    "regions": "python3 scripts/build-regions.py"
   },
   "dependencies": {
     "maplibre-gl": "^4.7.1",
-    "next": "14.2.15",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.14",
-    "@types/node": "^20.14.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
-    "typescript": "^5.5.0"
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.5.0",
+    "vitest": "^5.1.2"
   }
 }
