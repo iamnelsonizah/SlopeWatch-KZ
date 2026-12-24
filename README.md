@@ -25,7 +25,7 @@ Without keys the basemap uses OpenFreeMap vector tiles for sharp, switchable lab
 | Slope angle | Same tiles | Computed in the browser by a custom `slope://` tile protocol |
 | Susceptibility screening | Slope, fault proximity, wet-conditions scenario | Computed in the browser by `susc://`; weights are adjustable and shown on screen |
 | Rain triggers | Open-Meteo | Model-based estimates at 11 reference points, last 7 and next 3 days; not station observations |
-| Events, lakes, mitigation | Curated records | `lib/events.ts` (8 cited landmarks around Almaty); extend with the importer |
+| Events, lakes, mitigation | Curated records | `lib/events.ts` (8 landmarks) and `lib/events.documented.ts` (dated landslides and mudflows, each with its sources); extend with the importer |
 | Elevation profile | Terrarium tiles | Draw a line; shows climb, steepest step and every mapped fault crossed |
 | Place report | Terrain tiles, faults, USGS, Open-Meteo, atlas records | Click empty map, or search for a city or landmark: slope, elevation, nearest mapped fault, rain, M4+ earthquakes and records within 50 km. The link reopens the report; a "Near me" position is not added to it as a report |
 | Exposure | OpenStreetMap city points, official populations (Bureau of National Statistics, 1 October 2026), faults | Distance to nearest mapped fault, quake counts |

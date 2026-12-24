@@ -1,0 +1,170 @@
+import type { Lang, Place, PlaceType, Verification } from './types';
+
+type Copy = Record<Lang, string>;
+const c = (en: string, ru: string, kk: string): Copy => ({ en, ru, kk });
+type Link = { label: string; url: string };
+
+const MEDEU_2020: Link = { label: 'Medeu et al. (2020), Glacial debris flows in Zailiysky Alatau over the past 120 years, Ice and Snow 60(2), 213–224', url: 'https://ice-snow.igras.ru/jour/article/view/801' };
+const YAFYAZOVA: Link = { label: 'Yafyazova (2007), Nature of Debris Flows in the Zailiysky Alatau (in Russian), Kazhydromet', url: 'https://www.kazhydromet.kz/files/Yafyazova_2007.pdf' };
+const WSL: Link = { label: 'Rickenmann et al. (eds) (2024), Natural Debris Flows and Field Experiments in Kazakhstan, WSL Berichte 154', url: 'https://www.kazhydromet.kz/uploads/files/2050/file/6981a8ee0ac30natural-debris-flows-and-field-experiment-in-kazakhstan.pdf' };
+const STEPANOV_2023: Link = { label: 'Stepanov & Yafyazova (2023), Hydrometeorology and Ecology 4, 16–24 (in Russian)', url: 'https://doi.org/10.54668/2789-6323-2023-111-4-16-24' };
+const SOKOLOVA: Link = { label: 'Sokolova & Shepelev (2005), Identifying landslide records on seismograms, NNC RK Bulletin 2 (in Russian)', url: 'https://kndc.kz/kndc/docs/publication/2005_9.pdf' };
+const NPJ: Link = { label: 'Shahgedanova et al. (2024), Debris flows in the northern Tien Shan, npj Natural Hazards 1, 49', url: 'https://doi.org/10.1038/s44304-024-00050-7' };
+
+const LAKE = 'Moraine-dammed lake outburst';
+const DOC_TRIGGERS: Copy[] = [
+  c('Earthquake', 'Землетрясение', 'Жер сілкінісі'),
+  c('Moraine slope collapse', 'Обрушение склона морены', 'Морена беткейінің опырылуы'),
+  c('Burst water pipe', 'Прорыв водопроводной трубы', 'Су құбырының жарылуы'),
+  c('Heavy rain; possibly a damaged water pipe', 'Сильный дождь; возможно, повреждённый водопровод', 'Қатты жаңбыр; су құбырының зақымдануы да мүмкін'),
+  c('Snowmelt', 'Таяние снега', 'Қардың еруі'),
+];
+
+interface Doc { id: string; type: PlaceType; /** ISO day, or the year alone when the source gives no day */ date: string; at: [number, number]; region: string; grade: Verification; exact?: boolean; trigger?: string; deaths?: number; name: Copy; note: Copy; links: Link[] }
+const CITY = 'Almaty city', OBL = 'Almaty';
+
+/**
+ * Landslides and mudflows added from published papers, Kazhydromet reports and emergency-service statements.
+ * Rule: an event with a date (at least the year) and a named place, supported by a source read for that event.
+ * Points marked approximate sit on the valley floor or in the settlement named by the source. Dates are local unless the note says otherwise.
+ */
+const DOCS: Doc[] = [
+  { id: 'ls-1887-prokhodnaya', type: 'landslide', date: '1887-06-09', at: [43.112, 76.911], region: CITY, grade: 'B', trigger: 'Earthquake', links: [YAFYAZOVA],
+    name: c('1887 Prokhodnaya valley landslide', 'Оползень в долине Проходной 1887 года', '1887 жылғы Проходная аңғарындағы көшкін'),
+    note: c('The 1887 Verny earthquake set off landslides across the northern slope of the range, about 440 million m³ in total. This one, at least 54 million m³, blocked the lower Prokhodnaya gorge.',
+      'Верненское землетрясение 1887 года вызвало оползни по всему северному склону хребта, в сумме около 440 млн м³. Этот оползень объёмом не менее 54 млн м³ перекрыл нижнюю часть ущелья Проходной.',
+      '1887 жылғы Верный жер сілкінісі жотаның солтүстік беткейінде жалпы көлемі 440 млн м³ шамасында көшкіндер тудырды. Көлемі кемінде 54 млн м³ бұл көшкін Проходная шатқалының төменгі бөлігін бөгеп тастады.') },
+  { id: 'mf-1947-talgar', type: 'mudflow', date: '1947-05-16', at: [43.303, 77.239], region: OBL, grade: 'B', trigger: 'Rain', links: [YAFYAZOVA],
+    name: c('1947 Talgar mudflow', 'Сель в Талгаре 1947 года', '1947 жылғы Талғар селі'),
+    note: c('A cloudburst (181.7 mm at Talgar) caused mudflows from the Kaskelen to the Karaturuk rivers, the worst in the Talgar basin. An eyewitness reported 18 deaths in and around the settlement. The point marks the town.',
+      'Ливень (181,7 мм в Талгаре) вызвал сели от Каскелена до Каратурука, самый разрушительный — в бассейне Талгара. По словам очевидца, в посёлке и окрестностях погибли 18 человек. Точка указывает на город.',
+      'Нөсер жаңбыр (Талғарда 181,7 мм) Қаскелеңнен Қаратұрыққа дейін сел тудырды, ең жойқыны Талғар алабында болды. Куәгердің айтуынша, елді мекен мен оның маңында 18 адам қаза тапты. Нүкте қаланы көрсетеді.') },
+  { id: 'mf-1950-ulken-almaty', type: 'mudflow', date: '1950-07-08', at: [43.14, 76.904], region: CITY, grade: 'B', trigger: 'Rain', links: [YAFYAZOVA, STEPANOV_2023],
+    name: c('1950 Ulken Almaty mudflow', 'Сель на Большой Алматинке 1950 года', '1950 жылғы Үлкен Алматы селі'),
+    note: c('Heavy rain sent a mudflow of about 1.5 million m³ down the Ulken Almaty valley. People were killed, and hydropower plants, the city water intake, bridges and the road were damaged. The point marks the lower valley.',
+      'После ливня по долине Большой Алматинки прошёл сель объёмом около 1,5 млн м³. Погибли люди, пострадали гидроэлектростанции, городской водозабор, мосты и дорога. Точка указывает на нижнюю часть долины.',
+      'Нөсерден кейін Үлкен Алматы аңғарымен көлемі 1,5 млн м³ шамасында сел жүрді. Адамдар қаза тауып, су электр станциялары, қалалық су қабылдағыш, көпірлер мен жол зардап шекті. Нүкте аңғардың төменгі бөлігін көрсетеді.') },
+  { id: 'mf-1951-kishi-almaty', type: 'mudflow', date: '1951-08-20', at: [43.139, 77.069], region: CITY, grade: 'B', trigger: LAKE, links: [MEDEU_2020],
+    name: c('1951 Kishi Almaty mudflow', 'Сель на Малой Алматинке 1951 года', '1951 жылғы Кіші Алматы селі'),
+    note: c('An underground lake outburst and a moraine collapse at the Tuyuksu glacier sent more than 200,000 m³ of debris down the valley, destroying every bridge above Medeu. The point marks the valley above Medeu.',
+      'Подземный прорыв озера и обрушение морены ледника Туюксу вынесли более 200 тыс. м³ обломков и разрушили все мосты выше Медеу. Точка указывает на долину выше Медеу.',
+      'Тұйықсу мұздығындағы көлдің жерасты арқылы бұзылуы мен моренаның опырылуы 200 мың м³-ден астам сынық материал әкеліп, Медеуден жоғары барлық көпірді қиратты. Нүкте Медеуден жоғарғы аңғарды көрсетеді.') },
+  { id: 'mf-1956-kishi-almaty', type: 'mudflow', date: '1956-08-07', at: [43.102, 77.075], region: CITY, grade: 'B', trigger: LAKE, links: [MEDEU_2020],
+    name: c('1956 Kishi Almaty mudflow', 'Сель на Малой Алматинке 1956 года', '1956 жылғы Кіші Алматы селі'),
+    note: c('A lake below the Tuyuksu glacier burst and the moraine collapsed, producing a mudflow of about 1.1 million m³. People were killed, and houses, bridges and the road were destroyed. The point marks the upper valley.',
+      'Прорыв озера под ледником Туюксу и обрушение морены вызвали сель объёмом около 1,1 млн м³. Погибли люди, разрушены жилые дома, мосты и дорога. Точка указывает на верхнюю часть долины.',
+      'Тұйықсу мұздығы астындағы көлдің бұзылуы мен моренаның опырылуы көлемі 1,1 млн м³ шамасында сел тудырды. Адамдар қаза тауып, үйлер, көпірлер мен жол қирады. Нүкте аңғардың жоғарғы бөлігін көрсетеді.') },
+  { id: 'mf-1958-esik', type: 'mudflow', date: '1958-07-06', at: [43.237, 77.466], region: OBL, grade: 'B', trigger: LAKE, links: [MEDEU_2020, YAFYAZOVA],
+    name: c('1958 Esik valley mudflow', 'Сель в долине Иссыка 1958 года', '1958 жылғы Есік аңғарындағы сел'),
+    note: c('A lake below the Zharsay glacier burst. The mudflow, about 4 million m³, travelled 13 km, destroyed much of the valley forest and stopped in the basin of Lake Issyk. The same source caused the 1963 disaster.',
+      'Прорвалось озеро под ледником Жарсай. Сель объёмом около 4 млн м³ прошёл 13 км, уничтожил значительную часть леса в долине и остановился в котловине озера Иссык. Из этого же очага сошёл катастрофический сель 1963 года.',
+      'Жарсай мұздығы астындағы көл бұзылды. Көлемі 4 млн м³ шамасындағы сел 13 км жүріп, аңғардағы орманның көп бөлігін жойып, Есік көлінің қазаншұңқырында тоқтады. 1963 жылғы апат та осы ошақтан басталды.') },
+  { id: 'mf-1975-kumbelsu', type: 'mudflow', date: '1975-08-19', at: [43.075, 77.012], region: CITY, grade: 'B', trigger: LAKE, links: [MEDEU_2020, WSL],
+    name: c('1975 Kumbelsu mudflow', 'Сель на Кумбельсу 1975 года', '1975 жылғы Күмбелсу селі'),
+    note: c('The flow began in the upper Kumbelsu and destroyed bridges and the road in the Ulken Almaty valley. Sources disagree on its size (over 100,000 m³, or a few tens of thousands) and on whether the lake outburst was the cause.',
+      'Сель зародился в верховьях Кумбельсу и разрушил мосты и дорогу в долине Большой Алматинки. Источники расходятся в оценке объёма (более 100 тыс. м³ или несколько десятков тысяч) и в том, был ли причиной прорыв озера.',
+      'Сел Күмбелсудың жоғарғы ағысында басталып, Үлкен Алматы аңғарындағы көпірлер мен жолды қиратты. Дереккөздер оның көлемі (100 мың м³-ден астам немесе бірнеше ондаған мың) және көлдің бұзылуы себеп болғаны туралы әртүрлі пікір айтады.') },
+  { id: 'mf-1977-zharsay', type: 'mudflow', date: '1977-07-03', at: [43.178, 77.448], region: OBL, grade: 'B', trigger: LAKE, links: [MEDEU_2020, YAFYAZOVA],
+    name: c('1977 Zharsay mudflow', 'Сель на Жарсае 1977 года', '1977 жылғы Жарсай селі'),
+    note: c('The lake below the Zharsay glacier drained underground again and caused a mudflow of about 400,000 m³. Most of the water had been released beforehand. No damage was reported.',
+      'Озеро под ледником Жарсай снова опорожнилось подземным путём и вызвало сель объёмом около 400 тыс. м³. Большую часть воды успели сбросить заранее. Об ущербе не сообщалось.',
+      'Жарсай мұздығы астындағы көл қайтадан жерасты арқылы босап, көлемі 400 мың м³ шамасында сел тудырды. Судың көп бөлігі алдын ала ағызылған болатын. Шығын туралы хабарланбаған.') },
+  { id: 'mf-1977-ulken-almaty', type: 'mudflow', date: '1977-08-03', at: [43.116, 76.914], region: CITY, grade: 'B', trigger: LAKE, links: [MEDEU_2020, YAFYAZOVA, WSL],
+    name: c('1977 Ulken Almaty mudflow', 'Сель на Большой Алматинке 1977 года', '1977 жылғы Үлкен Алматы селі'),
+    note: c('Lake No. 13 below the Sovetov glacier burst, and mudflows continued until 31 August. Several people died; houses, bridges, power lines and the water supply were damaged. Volume estimates range from 2.4 to 6 million m³. Most of the debris settled above the mouth of the Prokhodnaya, which the point marks.',
+      'Прорвалось озеро № 13 под ледником Советов, сели продолжались до 31 августа. Погибли несколько человек, повреждены дома, мосты, линии электропередачи и водопровод. Оценки объёма — от 2,4 до 6 млн м³. Основная масса отложилась выше устья Проходной, на которое указывает точка.',
+      'Советов мұздығы астындағы № 13 көл бұзылып, селдер 31 тамызға дейін жалғасты. Бірнеше адам қаза тауып, үйлер, көпірлер, электр желілері мен су құбыры зақымданды. Көлемі 2,4–6 млн м³ деп бағаланады. Негізгі бөлігі Проходная сағасынан жоғары шөкті, нүкте осы сағаны көрсетеді.') },
+  { id: 'mf-1979-talgar', type: 'mudflow', date: '1979-06-21', at: [43.162, 77.299], region: OBL, grade: 'B', trigger: LAKE, links: [MEDEU_2020],
+    name: c('1979 Middle Talgar mudflow', 'Сель на Среднем Талгаре 1979 года', '1979 жылғы Орта Талғар селі'),
+    note: c('A lake below the Sportivny glacier burst and the mudflow destroyed the Talgar climbing camp. The paper gives two volumes: 110,000 m³ in the text and 0.3 million m³ in its table.',
+      'Прорвалось озеро под ледником Спортивный, сель полностью разрушил альпинистский лагерь «Талгар». В статье приведены два объёма: 110 тыс. м³ в тексте и 0,3 млн м³ в таблице.',
+      'Спортивный мұздығы астындағы көл бұзылып, сел «Талғар» альпинистер лагерін толық қиратты. Мақалада екі көлем берілген: мәтінде 110 мың м³, кестеде 0,3 млн м³.') },
+  { id: 'mf-1980-kaskelen', type: 'mudflow', date: '1980-07-23', at: [43.053, 76.607], region: OBL, grade: 'B', trigger: LAKE, links: [MEDEU_2020],
+    name: c('1980 Kaskelen mudflow', 'Сель на Каскелене 1980 года', '1980 жылғы Қаскелең селі'),
+    note: c('Moraine lake No. 16 (290,000 m³) burst and caused a mudflow of about 2 million m³ that destroyed bridges and several buildings. The point marks the valley, not the lake.',
+      'Прорыв моренного озера № 16 (290 тыс. м³) вызвал сель объёмом около 2 млн м³, который разрушил мосты и несколько хозяйственных объектов. Точка указывает на долину, а не на озеро.',
+      '№ 16 мореналық көлдің (290 мың м³) бұзылуы көлемі 2 млн м³ шамасында сел тудырып, көпірлер мен бірнеше шаруашылық нысанды қиратты. Нүкте көлді емес, аңғарды көрсетеді.') },
+  { id: 'mf-1982-june-esik', type: 'mudflow', date: '1982-06-30', at: [43.2264, 77.4615], region: OBL, grade: 'B', trigger: 'Moraine slope collapse', links: [MEDEU_2020],
+    name: c('June 1982 Esik valley mudflow', 'Сель в долине Иссыка, июнь 1982 года', '1982 жылғы маусымдағы Есік аңғарының селі'),
+    note: c('Part of the Zharsay moraine collapsed and formed a mudflow of about 1 million m³, which stopped in the basin of Lake Issyk. No damage was reported.',
+      'Обрушение склона морены Жарсай вызвало сель объёмом около 1 млн м³, который остановился в котловине озера Иссык. Об ущербе не сообщалось.',
+      'Жарсай моренасы беткейінің опырылуы көлемі 1 млн м³ шамасында сел тудырып, ол Есік көлінің қазаншұңқырында тоқтады. Шығын туралы хабарланбаған.') },
+  { id: 'mf-1982-august-esik', type: 'mudflow', date: '1982-08-07', at: [43.29, 77.498], region: OBL, grade: 'B', trigger: 'Moraine slope collapse', links: [MEDEU_2020],
+    name: c('August 1982 Esik valley mudflow', 'Сель в долине Иссыка, август 1982 года', '1982 жылғы тамыздағы Есік аңғарының селі'),
+    note: c('A second collapse of the Zharsay moraine formed a mudflow of about 0.5 million m³. It reached the mouth of the valley and destroyed two bridges.',
+      'Повторное обрушение морены Жарсай вызвало сель объёмом около 0,5 млн м³. Он дошёл до выхода из гор и разрушил два моста.',
+      'Жарсай моренасының екінші рет опырылуы көлемі 0,5 млн м³ шамасында сел тудырды. Ол таудан шығар жерге жетіп, екі көпірді қиратты.') },
+  { id: 'mf-1993-talgar', type: 'mudflow', date: '1993-07-06', at: [43.2845, 77.222], region: OBL, grade: 'B', trigger: LAKE, links: [MEDEU_2020],
+    name: c('1993 Talgar mudflow', 'Сель на Талгаре 1993 года', '1993 жылғы Талғар селі'),
+    note: c('A lake below the Bezymyanny glacier burst underground and caused a mudflow of about 2 million m³. It destroyed infrastructure along the valley, damaged the unfinished protection dam and passed through the town of Talgar.',
+      'Подземный прорыв озера под ледником Безымянный вызвал сель объёмом около 2 млн м³. Он разрушил коммуникации в долине, повредил недостроенную защитную плотину и прошёл через город Талгар.',
+      'Безымянный мұздығы астындағы көлдің жерасты арқылы бұзылуы көлемі 2 млн м³ шамасында сел тудырды. Ол аңғардағы коммуникацияларды қиратып, салынып бітпеген қорғаныс бөгетін зақымдап, Талғар қаласы арқылы өтті.') },
+  { id: 'mf-1994-arshaly', type: 'mudflow', date: '1994-07-03', at: [43.0505, 76.985], region: CITY, grade: 'B', trigger: LAKE, links: [MEDEU_2020],
+    name: c('1994 Big Almaty Lake mudflow', 'Сель к Большому Алматинскому озеру 1994 года', '1994 жылғы Үлкен Алматы көліне жеткен сел'),
+    note: c('A moraine lake at the head of the Arshaly stream burst underground. The mudflow, about 100,000 m³, reached Big Almaty Lake. The point marks the lake.',
+      'В истоках реки Аршалы подземным путём прорвалось моренное озеро. Сель объёмом около 100 тыс. м³ дошёл до Большого Алматинского озера. Точка указывает на это озеро.',
+      'Аршалы өзенінің бастауындағы мореналық көл жерасты арқылы бұзылды. Көлемі 100 мың м³ шамасындағы сел Үлкен Алматы көліне жетті. Нүкте осы көлді көрсетеді.') },
+  { id: 'ls-1998-talgar', type: 'landslide', date: '1998-05-18', at: [43.2486, 77.2228], region: OBL, grade: 'A', exact: true, links: [SOKOLOVA],
+    name: c('1998 Talgar landslide', 'Оползень у Талгара 1998 года', '1998 жылғы Талғар көшкіні'),
+    note: c('A small landslide of 1,300–1,500 m³ about 100 m from the Talgar seismic station, which recorded it. The position comes from the paper. The date is UTC (22:02).',
+      'Небольшой оползень объёмом 1,3–1,5 тыс. м³ примерно в 100 м от сейсмостанции Талгар, которая его записала. Координаты взяты из статьи. Дата указана по UTC (22:02).',
+      'Көлемі 1,3–1,5 мың м³ шағын көшкін оны тіркеген Талғар сейсмостанциясынан шамамен 100 м жерде болды. Координаттар мақаладан алынған. Күні UTC бойынша (22:02).') },
+  { id: 'ls-2004-taldybulak', type: 'landslide', date: '2004-03-14', at: [43.2894, 77.1611], region: OBL, grade: 'A', exact: true, deaths: 29,
+    links: [SOKOLOVA, { label: 'Asian Disaster Reduction Center: Kazakhstan landslide, 14 March 2004', url: 'https://www.adrc.asia/view_disaster_en.php?Lang=en&Key=696' }],
+    name: c('2004 Taldybulak landslide', 'Оползень в Талдыбулаке 2004 года', '2004 жылғы Талдыбұлақ көшкіні'),
+    note: c('Two landslides three minutes apart, about 1 million m³ together, buried buildings in the Taldybulak gorge at night. A seismic study gives 29 deaths; the first news reports said 28. The position comes from the study. It was still 13 March in UTC.',
+      'Ночью два оползня с промежутком в три минуты, в сумме около 1 млн м³, засыпали здания в ущелье Талдыбулак. В сейсмологической работе указано 29 погибших, в первых сообщениях — 28. Координаты взяты из этой работы. По UTC было ещё 13 марта.',
+      'Түнде үш минут аралықпен жүрген, жалпы көлемі 1 млн м³ шамасындағы екі көшкін Талдыбұлақ шатқалындағы ғимараттарды басып қалды. Сейсмологиялық еңбекте 29 адам қаза тапты делінген, алғашқы хабарларда — 28. Координаттар осы еңбектен алынған. UTC бойынша әлі 13 наурыз болатын.') },
+  { id: 'ls-2004-may-talgar', type: 'landslide', date: '2004-05-08', at: [43.2615, 77.209], region: OBL, grade: 'B', links: [SOKOLOVA],
+    name: c('May 2004 Talgar landslides', 'Оползни у Талгара, май 2004 года', '2004 жылғы мамырдағы Талғар көшкіндері'),
+    note: c('The Talgar seismic station recorded five small landslides between 8 and 25 May 2004 (UTC), each 800–2,800 m³, during a very active spring. The point is the middle of the five published positions.',
+      'С 8 по 25 мая 2004 года (UTC) сейсмостанция Талгар записала пять небольших оползней объёмом по 800–2800 м³; та весна была очень активной. Точка — середина пяти опубликованных координат.',
+      '2004 жылғы 8–25 мамырда (UTC) Талғар сейсмостанциясы әрқайсысының көлемі 800–2800 м³ бес шағын көшкінді тіркеді; сол көктем өте белсенді болды. Нүкте — жарияланған бес координатаның ортасы.') },
+  { id: 'mf-2006-ulken-almaty', type: 'mudflow', date: '2006', at: [43.105, 76.9225], region: CITY, grade: 'B', trigger: 'Rain', links: [STEPANOV_2023],
+    name: c('2006 Ulken Almaty mudflow', 'Сель на Большой Алматинке 2006 года', '2006 жылғы Үлкен Алматы селі'),
+    note: c('A rain-fed mudflow of about 1 million m³ settled mostly 1–1.5 km above the mouth of the Prokhodnaya. More than 50 holidaymakers were evacuated. The source gives the year but not the day.',
+      'Дождевой сель объёмом около 1 млн м³ отложился в основном в 1–1,5 км выше устья Проходной. Эвакуировали более 50 отдыхающих. В источнике указан год, но не день.',
+      'Жаңбырдан болған, көлемі 1 млн м³ шамасындағы сел негізінен Проходная сағасынан 1–1,5 км жоғары шөкті. 50-ден астам демалушы эвакуацияланды. Дереккөзде жылы көрсетілген, күні көрсетілмеген.') },
+  { id: 'mf-2014-talgar', type: 'mudflow', date: '2014-07-17', at: [43.2475, 77.239], region: OBL, grade: 'B', trigger: LAKE, links: [MEDEU_2020, NPJ, { label: 'Tengrinews, 18 July 2014 (in Russian)', url: 'https://tengrinews.kz/events/razrusitelnyi-sel-v-gorax-talgara-zasniali-na-video-258780/' }],
+    name: c('2014 Talgar mudflow', 'Сель на Талгаре 2014 года', '2014 жылғы Талғар селі'),
+    note: c('A lake below the Solnechny glacier burst underground. The mudflow, about 300,000 m³, destroyed the road and several buildings before the protection dam above Talgar stopped it. The point marks the valley above the dam.',
+      'Подземным путём прорвалось озеро под ледником Солнечный. Сель объёмом около 300 тыс. м³ разрушил дорогу и несколько зданий, его остановила защитная плотина выше Талгара. Точка указывает на долину выше плотины.',
+      'Солнечный мұздығы астындағы көл жерасты арқылы бұзылды. Көлемі 300 мың м³ шамасындағы сел жол мен бірнеше ғимаратты қиратып, Талғардан жоғары қорғаныс бөгетінде тоқтады. Нүкте бөгеттен жоғарғы аңғарды көрсетеді.') },
+  { id: 'mf-2019-kargaly', type: 'mudflow', date: '2019-08-14', at: [43.168, 76.849], region: CITY, grade: 'B', trigger: LAKE, links: [NPJ, { label: 'Zakon.kz, 14 August 2019 (in Russian)', url: 'https://www.zakon.kz/redaktsiia-zakonkz/4981430-chto-izvestno-o-poslednem-krupnom-sele.html' }],
+    name: c('2019 Kargaly mudflow', 'Сель на Каргалинке 2019 года', '2019 жылғы Қарғалы селі'),
+    note: c('The Kargaly glacier lake, which caused the 2015 mudflow, burst again. A small mudflow was reported in the Nauryzbay district, with no threat to nearby settlements. The point marks the mouth of the valley.',
+      'Озеро у Каргалинского ледника, вызвавшее сель 2015 года, прорвалось снова. Сообщалось о небольшом селевом выбросе в Наурызбайском районе без угрозы для ближайших посёлков. Точка указывает на выход из долины.',
+      '2015 жылғы селді тудырған Қарғалы мұздығының көлі қайта бұзылды. Наурызбай ауданында жақын елді мекендерге қауіп төндірмеген шағын сел болғаны хабарланды. Нүкте аңғардың шығар жерін көрсетеді.') },
+  { id: 'ls-2022-tekeli', type: 'landslide', date: '2022-05-15', at: [44.857, 78.78], region: OBL, grade: 'B', trigger: 'Heavy rain; possibly a damaged water pipe', deaths: 1,
+    links: [{ label: 'FloodList, 17 May 2022', url: 'https://floodlist.com/asia/kazakhstan-floods-landslides-april-may-2022' }, { label: 'Azattyq Rýhy, 15 May 2022, citing the emergency department (in Russian)', url: 'https://rus.azattyq-ruhy.kz/incidents/36265-5-letniaia-devochka-pogibla-vo-vremia-opolznia-v-almatinskoi-oblasti' }, { label: 'NUR.KZ, 17 May 2022 (in Russian)', url: 'https://www.nur.kz/incident/emergency/1969574-spetsialisty-provedut-proverku-posle-shoda-oplyviny-v-tekeli-video/' }],
+    name: c('2022 Tekeli landslide', 'Оползень в Текели 2022 года', '2022 жылғы Текелі көшкіні'),
+    note: c('About 4,375 m³ of mud slid onto homes in the town of Tekeli. A child died and at least one house was destroyed. The point is near Chekhov Street, where officials reported the damaged pipe.',
+      'Около 4375 м³ грязевой массы сошло на жилые дома в городе Текели. Погиб ребёнок, разрушен как минимум один дом. Точка стоит у улицы Чехова, где, по словам властей, была повреждена труба.',
+      'Текелі қаласында тұрғын үйлерге 4375 м³ шамасында балшық сырғыды. Бір бала қаза тауып, кемінде бір үй қирады. Нүкте ресми өкілдер құбыр зақымданған деп хабарлаған Чехов көшесінің маңында.') },
+  { id: 'mf-2023-kishi-almaty', type: 'mudflow', date: '2023-07-21', at: [43.0853, 77.0771], region: CITY, grade: 'B', trigger: 'Rain', links: [STEPANOV_2023],
+    name: c('2023 Kishi and Ulken Almaty mudflows', 'Сели на Малой и Большой Алматинке 2023 года', '2023 жылғы Кіші және Үлкен Алматы селдері'),
+    note: c('Heavy rain caused mudflows in both valleys on the same day. In the Kishi Almaty valley, debris covered a bridge crossing and the Medeu water filter station was partly shut down. The point marks Mynzhilki, near where the flows began.',
+      'Сильный дождь в один день вызвал сели в обеих долинах. На Малой Алматинке наносы перекрыли мостовой переезд, фильтровальную станцию «Медеу» частично отключили. Точка указывает на Мынжилки, рядом с местом зарождения селей.',
+      'Қатты жаңбыр бір күнде екі аңғарда да сел тудырды. Кіші Алматы аңғарында шөгінділер көпір өткелін жауып, «Медеу» сүзгі станциясы ішінара тоқтатылды. Нүкте селдер басталған жердің маңындағы Мыңжылқыны көрсетеді.') },
+  { id: 'ls-2024-tau-samal', type: 'landslide', date: '2024-02-08', at: [43.188, 76.963], region: CITY, grade: 'B', trigger: 'Burst water pipe', deaths: 4,
+    links: [{ label: 'NUR.KZ, 8 February 2024, citing Kazselezashchita (in Russian)', url: 'https://www.nur.kz/incident/emergency/2059897-osnovnuyu-prichinu-shoda-opolznya-v-almaty-nazvala-kazselezaschita/' }, { label: 'RFE/RL, 8 February 2024', url: 'https://www.rferl.org/a/kazakhstan-landslide-almaty-family-dead-four/32810618.html' }],
+    name: c('2024 Tau-Samal landslide', 'Оползень в Тау-Самале 2024 года', '2024 жылғы Тау-Самал көшкіні'),
+    note: c('At 02:20 about 3,200 m³ of waterlogged soil slid onto homes on Olimpiyskaya Street in Almaty, killing a family of four. The state mudflow protection agency blamed a burst water pipe on the slope.',
+      'В 02:20 около 3200 м³ переувлажнённого грунта сошло на дома по улице Олимпийской в Алматы, погибла семья из четырёх человек. «Казселезащита» назвала причиной прорыв водопроводной трубы на склоне.',
+      'Сағат 02:20-да Алматыдағы Олимпийская көшесіндегі үйлерге 3200 м³ шамасында суға қаныққан топырақ сырғып, төрт адамнан тұратын отбасы қаза тапты. «Қазселденқорғау» себебін беткейдегі су құбырының жарылуы деп атады.') },
+  { id: 'ls-2024-ridder', type: 'landslide', date: '2024-04-09', at: [50.3389, 83.5062], region: 'East Kazakhstan', grade: 'C', trigger: 'Snowmelt',
+    links: [{ label: 'Azattyq Rýhy, 9 April 2024, citing the emergency department (in Russian)', url: 'https://rus.azattyq-ruhy.kz/incidents/63118-opolzen-soshel-na-dorogu-v-riddere-video' }],
+    name: c('2024 Ridder road landslide', 'Оползень на дороге у Риддера 2024 года', '2024 жылғы Риддер жолындағы көшкін'),
+    note: c('A small slide of about 150 m³, blamed on meltwater, blocked the road from Ridder to Lesnoye and cut power lines. No one was hurt. The point marks the town, not the slide.',
+      'Небольшой оползень объёмом около 150 м³, вызванный талыми водами, перекрыл дорогу из Риддера в Лесное и оборвал электроснабжение. Никто не пострадал. Точка указывает на город, а не на место схода.',
+      'Еріген қар суынан болған, көлемі 150 м³ шамасындағы шағын көшкін Риддерден Лесноеға баратын жолды жауып, электр желісін үзді. Ешкім зардап шеккен жоқ. Нүкте көшкін орнын емес, қаланы көрсетеді.') },
+];
+
+export const DOCUMENTED: Place[] = DOCS.map((d) => ({
+  id: d.id, type: d.type, name: d.name, lat: d.at[0], lon: d.at[1], region: d.region, verification: d.grade, year: Number(d.date.slice(0, 4)), ...(d.date.length === 10 ? { date: d.date } : {}),
+  source: 'Published reference', sourceLinks: d.links, note: d.note.en, approx: !d.exact,
+  ...(d.trigger ? { trigger: d.trigger } : {}), ...(d.deaths != null ? { fatalities: d.deaths } : {}),
+}));
+
+/** Notes and triggers above, keyed by their English text for the shared translator. */
+export const DOCUMENTED_COPY: Record<string, Copy> = Object.fromEntries([...DOCS.map((d) => d.note), ...DOC_TRIGGERS].map((x) => [x.en, x]));

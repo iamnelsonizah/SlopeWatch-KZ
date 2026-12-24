@@ -1,3 +1,4 @@
+import { DOCUMENTED_COPY } from './events.documented';
 import type { Lang } from './types';
 
 type Copy = Record<Lang, string>;
@@ -119,4 +120,6 @@ export const EXTRA: Record<string, Copy> = {
   'OpenStreetMap, Bureau of National Statistics': c('OpenStreetMap, Bureau of National Statistics', 'OpenStreetMap, Бюро национальной статистики', 'OpenStreetMap, Ұлттық статистика бюросы'),
   'Population, 2021 census': c('Population, 2021 census', 'Население, перепись 2021 г.', 'Халқы, 2021 ж. санақ'),
   '* 2021 census; not in the official 2026 table.': c('* 2021 census; not in the official 2026 table.', '* Перепись 2021 г.; в официальной таблице 2026 года нет.', '* 2021 ж. санақ; 2026 жылғы ресми кестеде жоқ.'),
+  // notes and triggers of the documented landslides and mudflows
+  ...DOCUMENTED_COPY,
 };

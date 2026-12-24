@@ -34,7 +34,8 @@ const CURATED: Place[] = [
 ];
 
 import generated from './places.imported.json';
-export const PLACES: Place[] = [...CURATED, ...(generated as unknown as Place[]).filter((p) => !CURATED.some((c) => c.id === p.id))];
+import { DOCUMENTED } from './events.documented';
+export const PLACES: Place[] = [...CURATED, ...DOCUMENTED, ...(generated as unknown as Place[]).filter((p) => !CURATED.some((c) => c.id === p.id))];
 export const REGIONS = Array.from(new Set(PLACES.map((p) => p.region))).sort();
 
 export const nameOf = (p: Place, lang: Lang) => p.name[lang] || p.name.en;
