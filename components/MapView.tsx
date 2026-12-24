@@ -533,7 +533,7 @@ export default function MapView(props: Props) {
         map.setSky(lighting.sky as any);
       } else {
         map.setTerrain(null);
-        map.setSky(null as any);
+        map.setSky(undefined as any); // null fails MapLibre's check and logs an error
       }
     }
     if (map.loaded()) {
@@ -556,7 +556,7 @@ export default function MapView(props: Props) {
       style: getBasemapStyle(P.current.basemap, P.current.dark),
       ...(iv ? { center: [iv.lng, iv.lat] as [number, number], zoom: iv.z, pitch: iv.pitch, bearing: iv.bearing } : { bounds: [[46.2, 40.4], [87.6, 55.6]] as [[number, number], [number, number]], fitBoundsOptions: { padding: fitPadding(box.current.clientWidth) } }),
       maxBounds: [[28, 30], [106, 64]], minZoom: 1.8, maxZoom: 15, maxPitch: 75, trackResize: false,
-      attributionControl: { compact: true }, preserveDrawingBuffer: true,
+      attributionControl: { compact: true }, canvasContextAttributes: { preserveDrawingBuffer: true },
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
@@ -759,6 +759,8 @@ export default function MapView(props: Props) {
     currentDark.current = props.dark;
     ready.current = false;
     setMapLoading(true);
+    // MapLibre 5 fails if it draws 3D terrain while the next style loads; onStyleReady puts the terrain back.
+    if (map.getTerrain()) map.setTerrain(null);
     map.setStyle(getBasemapStyle(props.basemap, props.dark), { diff: false });
   }, [props.basemap, props.dark]);
 
