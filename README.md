@@ -27,7 +27,8 @@ Without keys the basemap uses OpenFreeMap vector tiles for sharp, switchable lab
 | Rain triggers | Open-Meteo | Model-based estimates at 11 reference points, last 7 and next 3 days; not station observations |
 | Events, lakes, mitigation | Curated records | `lib/events.ts` (8 cited landmarks around Almaty); extend with the importer |
 | Elevation profile | Terrarium tiles | Draw a line; shows climb, steepest step and every mapped fault crossed |
-| Exposure | Natural Earth cities, faults | Distance to nearest mapped fault, quake counts |
+| Place report | Terrain tiles, faults, USGS, Open-Meteo, atlas records | Click empty map, or search for a city or landmark: slope, elevation, nearest mapped fault, rain, M4+ earthquakes and records within 50 km. The link reopens the report; a "Near me" position is not added to it as a report |
+| Exposure | OpenStreetMap city points, official populations (Bureau of National Statistics, 1 October 2026), faults | Distance to nearest mapped fault, quake counts |
 | Hazard notes | Browser storage | Saved on the reporter's device only in the static build; can be emailed or downloaded. The server API in `server-api/` is not deployed |
 | Downloads and citation | Built in | Records and filtered earthquakes as CSV/GeoJSON with provenance headers; suggested citation, methods and references on the Data tab |
 | Earthquake statistics | USGS ComCat | Frequency-magnitude plot, completeness magnitude (maximum curvature + 0.2), b-value (Aki-Utsu), depth and magnitude-scale breakdown |
@@ -48,7 +49,7 @@ The app shows these limits to users: a notice on first visit (reopen it with the
 
 | Command | What it does |
 | --- | --- |
-| `npm run data` | Rebuilds faults, cities and the context buffer from GEM and Natural Earth (`pip install shapely`) |
+| `npm run data` | Rebuilds faults, cities and the context buffer from GEM, Natural Earth and `scripts/cities.json` (`pip install shapely`) |
 | `npm run import:landslides -- glc.csv` | Imports NASA GLC records inside Kazakhstan into `lib/places.imported.json` |
 | `npm run import:coolr` | Refreshes the checked-in Kazakhstan point snapshot from NASA's public COOLR feature service |
 | `npm run import:faults -- faults.geojson "Source name"` | Adds fault traces to the fault layer |

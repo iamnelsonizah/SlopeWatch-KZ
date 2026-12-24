@@ -27,6 +27,11 @@ const TITLES = {
   },
 };
 
+// Where NASA's trigger category and its own event description disagree, the popup says so.
+const NOTES = {
+  7260: 'NASA COOLR report point; this is not a mapped landslide boundary. NASA files the trigger as a dam collapse; its description reports a moraine-dammed lake overflowing at the Kargaly glacier.',
+};
+
 async function fetchPage(offset) {
   const url = new URL(SERVICE);
   url.search = new URLSearchParams({
@@ -79,7 +84,7 @@ function mapRecord(feature) {
     verification: 'C',
     ...(eventYear ? { year: eventYear } : {}),
     ...(TRIGGERS[p.landslide_trigger] ? { trigger: TRIGGERS[p.landslide_trigger] } : {}),
-    note: 'NASA COOLR report point; this is not a mapped landslide boundary.',
+    note: NOTES[p.event_id] ?? 'NASA COOLR report point; this is not a mapped landslide boundary.',
     source: REPORT_SOURCE,
     sourceLinks,
     approx: accuracy.toLowerCase() !== 'exact',

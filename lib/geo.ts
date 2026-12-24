@@ -40,11 +40,12 @@ export function segments(fc: GeoJSON.FeatureCollection, keep?: (p: Record<string
   return out;
 }
 
-/** distance in km from a point to the nearest segment (local equirectangular projection) */
+/** distance in km from a point to the nearest segment (equirectangular at the latitude midway to each segment) */
 export function nearestSeg(segs: Seg[], lon: number, lat: number): { km: number; seg: Seg | null } {
-  const k = Math.cos(rad(lat)) * 111.32, m = 110.57;
+  const m = 111.195; // km per degree on the sphere used by haversineKm
   let best = Infinity, bs: Seg | null = null;
   for (const s of segs) {
+    const k = Math.cos(rad((2 * lat + s.a[1] + s.b[1]) / 4)) * m;
     const ax = (s.a[0] - lon) * k, ay = (s.a[1] - lat) * m, bx = (s.b[0] - lon) * k, by = (s.b[1] - lat) * m;
     const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
     const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;

@@ -4,8 +4,9 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BASEMAPS, type BasemapId } from '@/lib/basemaps';
 import { PLACES, nameOf, sortPlaces, type SortId } from '@/lib/events';
-import { fcContains, nearestSeg, segments, type LL } from '@/lib/geo';
+import { segments, type LL } from '@/lib/geo';
 import { DEFAULT_LAYERS, type LayerId } from '@/lib/layers';
+import { placeFacts, placeLabel, searchPlaces, type PlaceHit, type PlacePoint } from '@/lib/place';
 import { buildProfile, type Profile } from '@/lib/profile';
 import { DEFAULT_SUSC, terrainInspect, type SuscParams } from '@/lib/terrain';
 import { fetchPointWeather, fetchSites } from '@/lib/triggers';
@@ -26,7 +27,7 @@ import PrintSheet, { type PrintData } from './PrintSheet';
 import ReportDrawer from './ReportDrawer';
 import type { Landmark } from '@/lib/landmarks';
 import { download, placesCsv, placesGeoJson, today } from '@/lib/export';
-import { DraggablePanel, LocatePanel, ProfilePanel, QuakePanel, SuscPanel, WeatherPanel, type LocateData, type QuakeFilter } from './Panels';
+import { DraggablePanel, PlacePanel, ProfilePanel, QuakePanel, SuscPanel, WeatherPanel, type PlaceLive, type QuakeFilter } from './Panels';
 import TriggerWatch from './tabs/TriggerWatch';
 import Exposure from './tabs/Exposure';
 import QuakeStats from './tabs/QuakeStats';
@@ -49,6 +50,7 @@ const LANGS: { id: Lang; label: string }[] = [{ id: 'en', label: 'EN' }, { id: '
 type ThemeMode = 'system' | 'light' | 'dark';
 const PRIMARY_TABS: TabId[] = ['map', 'triggers', 'quakes', 'data'];
 const MORE_TABS: TabId[] = ['exposure', 'community', 'learn'];
+const LIVE_LOADING: PlaceLive = { terrain: null, terrainState: 'loading', rain: null, rainState: 'loading' };
 const THIS_YEAR = new Date().getFullYear();
 
 async function loadFC(url: string): Promise<FC> {
@@ -108,8 +110,9 @@ export default function Atlas() {
   const [sunAngle, setSunAngle] = useState(315);
 
   const [locating, setLocating] = useState(false);
-  const [locateData, setLocateData] = useState<LocateData | null>(null);
-  const [locateOpen, setLocateOpen] = useState(false);
+  // the point whose place report is open
+  const [point, setPoint] = useState<PlacePoint | null>(null);
+  const [live, setLive] = useState<PlaceLive>(LIVE_LOADING);
 
   // ---- restore a shared view from the URL ----
   useEffect(() => {
@@ -119,22 +122,30 @@ export default function Atlas() {
     if (u.focus === false) setFocus(false);
     if (u.layers) setLayers(new Set(u.layers));
     if (u.sel) setSelectedId(u.sel);
+    else if (u.point) setPoint(u.point);
     if (u.terrain) setTerrain3d(true);
     if (u.minMag != null || u.yFrom != null || u.yTo != null) setQf((q) => ({ minMag: u.minMag ?? q.minMag, yFrom: u.yFrom ?? q.yFrom, yTo: u.yTo ?? q.yTo }));
     if (u.susc) { const p = u.susc.split('.').map(Number); if (p.length === 5 && p.every(Number.isFinite)) setSusc({ ws: p[0], wf: p[1], ww: p[2], buf: p[3], wet: p[4] }); }
     if (u.view) { setInitialView(u.view); viewRef.current = u.view; }
+    else if (u.point) setInitialView({ lng: u.point.lon, lat: u.point.lat, z: 11, pitch: 0, bearing: 0 });
     try { const saved = localStorage.getItem('kz-landslide-language'); if (saved === 'en' || saved === 'ru' || saved === 'kk') setLang(saved); } catch { /* ignore */ }
     try { const savedTheme = localStorage.getItem('kz-landslide-theme'); if (savedTheme === 'system' || savedTheme === 'light' || savedTheme === 'dark') setThemeMode(savedTheme); } catch { /* ignore */ }
     try { if (!localStorage.getItem('kz-landslide-limits-ack')) setLimitsOpen(true); } catch { setLimitsOpen(true); }
     setReady(true);
   }, []);
-  const closeLimits = useCallback(() => { setLimitsOpen(false); try { localStorage.setItem('kz-landslide-limits-ack', '1'); } catch { /* ignore */ } }, []);
+  const closeLimits = useCallback(() => {
+    setLimitsOpen(false);
+    try {
+      if (!localStorage.getItem('kz-landslide-limits-ack')) setNotice(t(lang, 'Tap anywhere on the map for a report on that place.'));
+      localStorage.setItem('kz-landslide-limits-ack', '1');
+    } catch { /* ignore */ }
+  }, [lang]);
 
   const writeUrl = useCallback(() => {
     if (!ready) return;
-    const q = encode({ tab, basemap, focus, layers: [...layers], view: viewRef.current ?? undefined, sel: selectedId ?? undefined, terrain: terrain3d, minMag: qf.minMag !== 4 ? qf.minMag : undefined, yFrom: qf.yFrom !== 1990 ? qf.yFrom : undefined, yTo: qf.yTo !== THIS_YEAR ? qf.yTo : undefined, susc: layers.has('susc') ? [susc.ws, susc.wf, susc.ww, susc.buf, susc.wet].join('.') : undefined });
+    const q = encode({ tab, basemap, focus, layers: [...layers], view: viewRef.current ?? undefined, sel: selectedId ?? undefined, terrain: terrain3d, point: point && !point.mine ? point : undefined, minMag: qf.minMag !== 4 ? qf.minMag : undefined, yFrom: qf.yFrom !== 1990 ? qf.yFrom : undefined, yTo: qf.yTo !== THIS_YEAR ? qf.yTo : undefined, susc: layers.has('susc') ? [susc.ws, susc.wf, susc.ww, susc.buf, susc.wet].join('.') : undefined });
     window.history.replaceState(null, '', q ? `?${q}` : window.location.pathname);
-  }, [ready, tab, basemap, focus, layers, selectedId, terrain3d, qf, susc]);
+  }, [ready, tab, basemap, focus, layers, selectedId, terrain3d, point, qf, susc]);
   useEffect(() => { writeUrl(); }, [writeUrl]);
   const onMove = useCallback((v: View) => { viewRef.current = v; writeUrl(); }, [writeUrl]);
 
@@ -206,7 +217,7 @@ export default function Atlas() {
       if (id === 'quakes') setQuakePanelOpen(false);
     } else {
       n.add(id);
-      if (id === 'quakes') setQuakePanelOpen(true);
+      if (id === 'quakes') { setQuakePanelOpen(true); setPoint(null); }
     }
     return n;
   });
@@ -225,6 +236,7 @@ export default function Atlas() {
   // ---- tools ----
   const faultSegs = useMemo(() => segments(geo.faults, (p) => p.kind === 'fault'), [geo.faults]);
   const checkWeatherAt = useCallback(async (lng: number, lat: number, name?: string) => {
+    setPoint(null);
     setWeatherOpen(true);
     setWeatherLoading(true);
     setWeatherError(null);
@@ -257,14 +269,15 @@ export default function Atlas() {
     buildProfile(profilePath, faultSegs, 160, geo.faults.features.some((f) => f.properties?.kind === 'fault')).then((p) => { if (alive) setProfile(p); }).catch(() => { if (alive) setNotice(t(lang, 'Elevation could not be read.')); }).finally(() => alive && setProfileBusy(false));
     return () => { alive = false; };
   }, [profilePath, faultSegs, geo.faults, lang]);
-  const startProfile = () => { setProfileOpen(true); setTool('profile'); setReportOpen(false); setWeatherOpen(false); };
+  const startProfile = () => { setPoint(null); setProfileOpen(true); setTool('profile'); setReportOpen(false); setWeatherOpen(false); };
   const closeProfile = () => { setProfileOpen(false); setTool(null); setProfilePath([]); };
-  const startReport = () => { setTab('map'); setReportOpen(true); setProfileOpen(false); setProfilePath([]); setWeatherOpen(false); setTool('report'); };
+  const startReport = () => { setPoint(null); setTab('map'); setReportOpen(true); setProfileOpen(false); setProfilePath([]); setWeatherOpen(false); setTool('report'); };
   const startWeather = () => {
     if (tool === 'weather') {
       setTool(null);
     } else {
       setTool('weather');
+      setPoint(null);
       setReportOpen(false);
       setProfileOpen(false);
       setProfilePath([]);
@@ -280,6 +293,46 @@ export default function Atlas() {
     apiRef.current?.flyToLandmark({ center: l.center, zoom: l.zoom, pitch: l.pitch, bearing: l.bearing });
   };
 
+  // ---- place report ----
+  const openPlace = useCallback((p: PlacePoint) => {
+    setPoint(p);
+    setSelectedId(null);
+    setQuakePanelOpen(false);
+    setWeatherOpen(false);
+  }, []);
+  const inspectAt = (lng: number, lat: number) => {
+    // while a note or a profile is being made, a stray click must not cover the form
+    if (reportOpen || profileOpen) return;
+    const wrapped = ((((lng + 180) % 360) + 360) % 360) - 180;
+    openPlace({ lon: wrapped, lat });
+  };
+  useEffect(() => {
+    if (!point) return;
+    const ac = new AbortController();
+    setLive(LIVE_LOADING);
+    const put = (patch: Partial<PlaceLive>) => { if (!ac.signal.aborted) setLive((l) => ({ ...l, ...patch })); };
+    terrainInspect(point.lon, point.lat, 12).then((terrain) => put({ terrain, terrainState: terrain ? 'ok' : 'error' }), () => put({ terrainState: 'error' }));
+    fetchPointWeather(point.lat, point.lon, undefined, ac.signal).then((rain) => put({ rain, rainState: 'ok' }), () => put({ rainState: 'error' }));
+    return () => ac.abort();
+  }, [point]);
+  const facts = useMemo(() => (point ? placeFacts(point, geo.border, faultSegs, quakes, qState) : null), [point, geo.border, faultSegs, quakes, qState]);
+  const pin = useMemo<LL | null>(() => draft ?? (point ? [point.lon, point.lat] : null), [draft, point]);
+  const selectRecord = (id: string | null) => {
+    if (id) {
+      setPoint(null);
+      if (!shown.some((p) => p.id === id)) resetFilters();
+    }
+    setSelectedId(id);
+  };
+
+  const placeHits = useMemo(() => searchPlaces(filters.q, geo.cities, geo.regions, lang), [filters.q, geo.cities, geo.regions, lang]);
+  const goToPlace = (hit: PlaceHit) => {
+    if (hit.kind === 'region') { setPoint(null); setSelectedId(null); apiRef.current?.fitBounds(hit.bounds); return; }
+    if (hit.kind === 'landmark') { selectLandmark(hit.landmark); inspectAt(...hit.landmark.center); return; }
+    apiRef.current?.flyTo(hit.lon, hit.lat, 11);
+    inspectAt(hit.lon, hit.lat);
+  };
+
   const handleLocateMe = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setNotice(t(lang, 'Geolocation not supported'));
@@ -287,48 +340,10 @@ export default function Atlas() {
     }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lon = pos.coords.longitude;
-        const lat = pos.coords.latitude;
-        apiRef.current?.flyTo(lon, lat, 12);
-        const inside = fcContains(geo.border, lon, lat);
-        const { km: faultKm, seg } = nearestSeg(faultSegs, lon, lat);
-        const faultSlip = (seg?.props as any)?.slip || null;
-        setLocateData({
-          lon,
-          lat,
-          elevation: null,
-          slope: null,
-          faultKm: Number.isFinite(faultKm) ? faultKm : null,
-          faultSlip,
-          inside,
-          siteWatch: null,
-          weatherLoading: true,
-          weatherError: null,
-        });
-        setLocateOpen(true);
+      ({ coords }) => {
+        apiRef.current?.flyTo(coords.longitude, coords.latitude, 12);
+        openPlace({ lon: coords.longitude, lat: coords.latitude, mine: true });
         setLocating(false);
-        try {
-          const [ins, site] = await Promise.all([
-            terrainInspect(lon, lat, 12).catch(() => null),
-            fetchPointWeather(lat, lon, t(lang, 'Your location')),
-          ]);
-          setLocateData((p) =>
-            p
-              ? {
-                  ...p,
-                  elevation: ins?.elevation ?? null,
-                  slope: ins?.slope ?? null,
-                  siteWatch: site,
-                  weatherLoading: false,
-                }
-              : null,
-          );
-        } catch {
-          setLocateData((p) =>
-            p ? { ...p, weatherLoading: false, weatherError: t(lang, 'Weather could not be loaded.') } : null,
-          );
-        }
       },
       () => {
         setNotice(t(lang, 'Could not get your location'));
@@ -336,7 +351,7 @@ export default function Atlas() {
       },
       { timeout: 12000, enableHighAccuracy: true },
     );
-  }, [geo.border, faultSegs, lang]);
+  }, [openPlace, lang]);
 
   const share = async () => {
     const url = window.location.href;
@@ -365,7 +380,7 @@ export default function Atlas() {
   }, [geo.faults, lang]);
   const activeLimits = limits.filter((l) => l.audience === 'everyone' && l.layers.some((id) => layers.has(id)));
   const selected = PLACES.find((p) => p.id === selectedId);
-  const showDock = layers.has('susc') || reportOpen;
+  const showDock = (layers.has('susc') && !point) || reportOpen;
   const goTab = (id: TabId) => { setTab(id); setMoreOpen(false); };
 
   return (
@@ -393,7 +408,7 @@ export default function Atlas() {
 
         <main className={tab === 'map' ? 'main-map' : 'main-page'}>
           <section className={`map-layout${mapExpanded ? ' map-expanded' : ''}`} hidden={tab !== 'map'}>
-            <Sidebar filters={filters} setFilters={setFilters} types={types} toggleType={toggleType} counts={counts} shown={shown} lang={lang} selectedId={selectedId} onSelect={setSelectedId}
+            <Sidebar filters={filters} setFilters={setFilters} types={types} toggleType={toggleType} counts={counts} shown={shown} lang={lang} selectedId={selectedId} onSelect={selectRecord} placeHits={placeHits} onPlace={goToPlace}
               inventoryNote={limits.find((l) => l.id === 'inventory')?.short ?? ''} onDataHelp={() => setDataHelpOpen(true)} onReset={resetFilters} activeFilters={activeFilters} onDownload={downloadRecords} />
             <div className="map-wrap">
               <StatusStrip sites={sites} sitesState={sState} quakes={quakes} quakeState={qState} lang={lang}
@@ -402,21 +417,22 @@ export default function Atlas() {
                 onFlyToQuake={(quake) => { setLayers((s) => new Set(s).add('quakes')); apiRef.current?.flyTo(quake.lon, quake.lat, 8); }} />
               <div className="map-stage">
                 {ready && (
-                  <MapView visible={tab === 'map'} resizeKey={mapExpanded} basemap={basemap} dark={dark} focus={focus} layers={layers} places={shown} lang={lang} selectedId={selectedId} onSelect={setSelectedId}
-                    geo={geo} quakes={quakeFC} sites={sites} reports={reports} susc={susc} terrain3d={terrain3d} tool={tool} onMapClick={onMapClick}
-                    profilePath={profilePath} draft={draft} initialView={initialView} onMove={onMove} onNotice={setNotice} apiRef={apiRef} sunAngle={sunAngle} />
+                  <MapView visible={tab === 'map'} resizeKey={mapExpanded} basemap={basemap} dark={dark} focus={focus} layers={layers} places={shown} lang={lang} selectedId={selectedId} onSelect={selectRecord}
+                    geo={geo} quakes={quakeFC} sites={sites} reports={reports} susc={susc} terrain3d={terrain3d} tool={tool} onMapClick={onMapClick} onInspect={inspectAt}
+                    overlayKey={[quakePanelOpen, weatherOpen, weatherLoading, showDock, !!point, live.terrainState, live.rainState].join()}
+                    profilePath={profilePath} draft={pin} initialView={initialView} onMove={onMove} onNotice={setNotice} apiRef={apiRef} sunAngle={sunAngle} />
                 )}
                 <div className={`map-actions${layersOpen || toolsOpen ? ' open' : ''}`}>
                   {!toolsOpen && <LayerBar open={layersOpen} setOpen={setLayersOpen} layers={layers} toggle={toggleLayer} basemap={basemap} setBasemap={setBasemap} lang={lang} />}
                   {!layersOpen && (
                     <ToolsMenu open={toolsOpen} setOpen={setToolsOpen} lang={lang}
                       focus={focus} onFocus={() => setFocus((f) => !f)} terrain3d={terrain3d} onTerrain={() => setTerrain3d((v) => !v)}
-                      listHidden={mapExpanded} onToggleList={() => setMapExpanded((v) => !v)} sunAngle={sunAngle} onSun={setSunAngle} onLandmark={selectLandmark}
+                      listHidden={mapExpanded} onToggleList={() => setMapExpanded((v) => !v)} sunAngle={sunAngle} onSun={setSunAngle} onLandmark={(l) => { setPoint(null); selectLandmark(l); }}
                       profileOn={profileOpen} onProfile={profileOpen ? closeProfile : startProfile} weatherOn={tool === 'weather' || weatherOpen} onWeather={startWeather}
                       locating={locating} onLocate={handleLocateMe} onReport={startReport} onShare={share} onPrint={print} onPng={downloadPng} onLimits={() => setLimitsOpen(true)} />
                   )}
                   {!layersOpen && !toolsOpen && layers.has('quakes') && !quakePanelOpen && qState === 'ok' && (
-                    <button className="map-btn quake-chip" onClick={() => setQuakePanelOpen(true)} title={t(lang, 'Filter earthquakes by magnitude and year')}>
+                    <button className="map-btn quake-chip" onClick={() => { setPoint(null); setQuakePanelOpen(true); }} title={t(lang, 'Filter earthquakes by magnitude and year')}>
                       <Icon name="wave" /><span>M {qf.minMag.toFixed(1)}+ · {qf.yFrom}–{qf.yTo}</span>
                     </button>
                   )}
@@ -446,9 +462,9 @@ export default function Atlas() {
                     <WeatherPanel site={weatherSite} loading={weatherLoading} error={weatherError} elevation={weatherElevation} slope={weatherSlope} onClose={closeWeather} lang={lang} />
                   </DraggablePanel>
                 )}
-                {locateOpen && locateData && (
-                  <DraggablePanel placement="right" title={t(lang, 'Near me')} onClose={() => setLocateOpen(false)} lang={lang}>
-                    <LocatePanel data={locateData} onClose={() => setLocateOpen(false)} lang={lang} />
+                {point && facts && (
+                  <DraggablePanel placement="right" title={t(lang, point.mine ? 'Near me' : 'Place report')} onClose={() => setPoint(null)} lang={lang}>
+                    <PlacePanel point={point} label={placeLabel(point, geo.cities, lang)} facts={facts} live={live} quakeState={qState} onRecord={selectRecord} onShare={point.mine ? undefined : share} lang={lang} />
                   </DraggablePanel>
                 )}
                 <Legend layers={layers} types={types} limits={activeLimits} lang={lang} onDataHelp={() => setDataHelpOpen(true)} />

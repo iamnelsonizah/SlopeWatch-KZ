@@ -17,6 +17,7 @@ const REFERENCES: { text: string; url?: string }[] = [
   { text: 'Juang, C. S. et al. (2019). Using citizen science to expand the global map of landslides: introducing the Cooperative Open Online Landslide Repository (COOLR). PLoS ONE 14(7), e0218657.', url: 'https://doi.org/10.1371/journal.pone.0218657' },
   { text: 'Krüger, F., Kulikova, G. & Landgraf, A. (2018). Magnitudes for the historical 1885 (Belovodskoe), the 1887 (Verny) and the 1889 (Chilik) earthquakes in Central Asia determined from magnetogram recordings. Geophys. J. Int. 215, 1824–1840.', url: 'https://doi.org/10.1093/gji/ggy377' },
   { text: 'Kulikova, G. & Krüger, F. (2015). Source process of the 1911 M8.0 Chon-Kemin earthquake: investigation results by analogue seismic records. Geophys. J. Int. 201, 1891–1911.', url: 'https://doi.org/10.1093/gji/ggv091' },
+  { text: 'Rickenmann, D., Yafyazova, R. K., McArdell, B. W. & Stepanov, B. (eds) (2024). Natural Debris Flows and Field Experiments in Kazakhstan. WSL Berichte 154.', url: 'https://www.kazhydromet.kz/uploads/files/2050/file/6981a8ee0ac30natural-debris-flows-and-field-experiment-in-kazakhstan.pdf' },
   { text: 'Aki, K. (1965). Maximum likelihood estimate of b in the formula log N = a − bM and its confidence limits. Bull. Earthq. Res. Inst. Univ. Tokyo 43, 237–239.' },
   { text: 'Wiemer, S. & Wyss, M. (2000). Minimum magnitude of completeness in earthquake catalogs: examples from Alaska, the western United States, and Japan. Bull. Seismol. Soc. Am. 90(4), 859–869.', url: 'https://doi.org/10.1785/0119990114' },
   { text: 'Zippenfenig, P. (2023). Open-Meteo.com Weather API.', url: 'https://doi.org/10.5281/zenodo.7970649' },
@@ -71,7 +72,7 @@ export default function DataSources({ limits, lang, onDataHelp, onDownload, reco
         <article>
           <h4>{t(lang, 'Susceptibility screening index')}</h4>
           <p className="formula">I = (w<sub>s</sub>·S + w<sub>f</sub>·F + w<sub>w</sub>·W·S) / (w<sub>s</sub> + w<sub>f</sub> + w<sub>w</sub>)</p>
-          <p>{t(lang, 'S is a slope score from 0 to 0.9 (0 below 5°, rising to 0.25 at 15°, 0.75 at 30° and 0.9 from 45°). F falls from 1 on a mapped active fault to 0 at the chosen influence distance. W is the wet-conditions scenario from 0 to 1. Default weights are {ws} / {wf} / {ww}, the distance {buf} km and the scenario {wet}%.', { ws: s.ws, wf: s.wf, ww: s.ww, buf: s.buf, wet: s.wet })}</p>
+          <p>{t(lang, 'S is a slope score from 0 to 1 (0 below 5°, rising to 0.25 at 15°, 0.75 at 30° and 1 just below 45°, then 0.9 on steeper faces). F falls evenly from 1 on a mapped active fault to 0 at the chosen influence distance. W is the wet-conditions scenario from 0 to 1. Default weights are {ws} / {wf} / {ww}, the distance {buf} km and the scenario {wet}%.', { ws: s.ws, wf: s.wf, ww: s.ww, buf: s.buf, wet: s.wet })}</p>
           <p>{t(lang, 'Classes: {classes}. The index has no lithology, soil, land-cover or rainfall-climate term and has not been validated against an inventory (no ROC or success-rate curve exists for it). It ranks terrain for a first look; it is not a probability.', { classes: SUSC_CLASSES.map((c) => `${t(lang, c.label)} ≥ ${c.min}`).join(', ') })}</p>
         </article>
         <article>

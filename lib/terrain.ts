@@ -58,12 +58,15 @@ const tileLon = (x: number, z: number) => (x / n2(z)) * 360 - 180;
 const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const cellMeters = (z: number, y: number) => (40075016.686 * Math.cos((tileLat(y + 0.5, z) * Math.PI) / 180)) / (256 * n2(z));
 
+/** cells covered by a gradient: 2, or 1 on a tile edge where the neighbour is missing (2 there would halve the slope) */
+const span = (i: number) => (i === 0 || i === 255 ? 1 : 2);
+
 export function slopeDegrees(dem: Float32Array, cell: number): Float32Array {
   const out = new Float32Array(65536);
   const at = (i: number, j: number) => dem[Math.min(255, Math.max(0, j)) * 256 + Math.min(255, Math.max(0, i))];
   for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
-    const dzdx = (at(i + 1, j - 1) + 2 * at(i + 1, j) + at(i + 1, j + 1) - at(i - 1, j - 1) - 2 * at(i - 1, j) - at(i - 1, j + 1)) / (8 * cell);
-    const dzdy = (at(i - 1, j + 1) + 2 * at(i, j + 1) + at(i + 1, j + 1) - at(i - 1, j - 1) - 2 * at(i, j - 1) - at(i + 1, j - 1)) / (8 * cell);
+    const dzdx = (at(i + 1, j - 1) + 2 * at(i + 1, j) + at(i + 1, j + 1) - at(i - 1, j - 1) - 2 * at(i - 1, j) - at(i - 1, j + 1)) / (4 * cell * span(i));
+    const dzdy = (at(i - 1, j + 1) + 2 * at(i, j + 1) + at(i + 1, j + 1) - at(i - 1, j - 1) - 2 * at(i, j - 1) - at(i + 1, j - 1)) / (4 * cell * span(j));
     out[j * 256 + i] = (Math.atan(Math.hypot(dzdx, dzdy)) * 180) / Math.PI;
   }
   return out;
@@ -78,26 +81,10 @@ export const SLOPE_CLASSES: { min: number; color: [number, number, number, numbe
 ];
 
 // ---------- faults, for the screening index ----------
-let faultLines: { pts: number[][]; box: [number, number, number, number] }[] = [];
+let faultSegs: Seg[] = [];
 let faultDataAvailable = false;
 export function setFaultLines(segs: Seg[], available = true) {
-  // rebuild polylines from segments (consecutive segments of one feature share endpoints)
-  const lines: { pts: number[][]; box: [number, number, number, number] }[] = [];
-  let cur: number[][] = [];
-  const flush = () => {
-    if (cur.length > 1) {
-      const xs = cur.map((p) => p[0]), ys = cur.map((p) => p[1]);
-      lines.push({ pts: cur, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
-    }
-    cur = [];
-  };
-  for (const s of segs) {
-    const last = cur[cur.length - 1];
-    if (!last || last[0] !== s.a[0] || last[1] !== s.a[1]) { flush(); cur = [s.a]; }
-    cur.push(s.b);
-  }
-  flush();
-  faultLines = lines;
+  faultSegs = segs;
   faultDataAvailable = available;
 }
 
@@ -110,7 +97,7 @@ export const SUSC_CLASSES: { min: number; label: string; color: string; rgba: [n
   { min: 0.65, label: 'Very high', color: '#9e1a3a', rgba: [158, 26, 58, 200] },
 ];
 
-/** slope contribution, 0 to 1: peaks on steep but not vertical slopes */
+/** slope contribution, 0 to 1: peaks just below 45°, then 0.9 (very steep faces hold little loose material) */
 export function slopeScore(d: number): number {
   if (d < 5) return 0;
   if (d < 15) return ((d - 5) / 10) * 0.25;
@@ -119,27 +106,29 @@ export function slopeScore(d: number): number {
   return 0.9;
 }
 
-function faultProximity(z: number, x: number, y: number, bufKm: number, cell: number): Uint8ClampedArray | null {
-  const lon0 = tileLon(x, z), lon1 = tileLon(x + 1, z), lat0 = tileLat(y, z), lat1 = tileLat(y + 1, z);
-  const padDeg = bufKm / 90;
-  const hit = faultLines.filter((l) => l.box[2] >= lon0 - padDeg && l.box[0] <= lon1 + padDeg && l.box[3] >= lat1 - padDeg && l.box[1] <= lat0 + padDeg);
-  if (!hit.length) return null;
-  const c = makeCanvas(256, 256);
-  const g = ctx2d(c);
-  const my0 = mercY(lat0), my1 = mercY(lat1);
-  const px = (lon: number) => ((lon - lon0) / (lon1 - lon0)) * 256;
-  const py = (lat: number) => ((my0 - mercY(lat)) / (my0 - my1)) * 256;
-  const bufPx = (bufKm * 1000) / cell;
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  const draw = (w: number, style: string) => {
-    g.lineWidth = Math.max(1.5, Math.min(w, 300)); g.strokeStyle = style;
-    for (const l of hit) { g.beginPath(); l.pts.forEach((p, i) => (i ? g.lineTo(px(p[0]), py(p[1])) : g.moveTo(px(p[0]), py(p[1])))); g.stroke(); }
-  };
-  draw(bufPx * 2, 'rgba(0,0,0,0.5)');
-  draw(bufPx * 0.8, 'rgba(0,0,0,1)');
-  const d = g.getImageData(0, 0, 256, 256).data;
-  const out = new Uint8ClampedArray(65536);
-  for (let i = 0; i < 65536; i++) out[i] = d[i * 4 + 3];
+/** Fault contribution per pixel: 1 on a mapped fault, falling linearly to 0 at bufKm. Null when no fault is in reach. */
+export function faultProximity(z: number, x: number, y: number, bufKm: number): Float32Array | null {
+  const size = 256 * n2(z), x0 = x * 256, y0 = y * 256;
+  const px = (lon: number) => ((lon + 180) / 360) * size - x0;
+  const py = (lat: number) => ((1 - mercY(lat) / Math.PI) / 2) * size - y0;
+  // Mercator keeps local shape, so a distance in pixels times the row's cell size is a ground distance.
+  const cellKm = Array.from({ length: 256 }, (_, j) => (40075.016686 * Math.cos((tileLat(y + (j + 0.5) / 256, z) * Math.PI) / 180)) / size);
+  const reach = bufKm / Math.min(...cellKm);
+  let out: Float32Array | null = null;
+  for (const s of faultSegs) {
+    const ax = px(s.a[0]), ay = py(s.a[1]), bx = px(s.b[0]), by = py(s.b[1]);
+    const i0 = Math.max(0, Math.floor(Math.min(ax, bx) - reach)), i1 = Math.min(255, Math.ceil(Math.max(ax, bx) + reach));
+    const j0 = Math.max(0, Math.floor(Math.min(ay, by) - reach)), j1 = Math.min(255, Math.ceil(Math.max(ay, by) + reach));
+    if (i0 > i1 || j0 > j1) continue;
+    out ??= new Float32Array(65536);
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const qx = i + 0.5 - ax, qy = j + 0.5 - ay;
+      const u = len2 ? Math.max(0, Math.min(1, (qx * dx + qy * dy) / len2)) : 0;
+      const f = 1 - (Math.hypot(qx - u * dx, qy - u * dy) * cellKm[j]) / bufKm;
+      if (f > out[j * 256 + i]) out[j * 256 + i] = f;
+    }
+  }
   return out;
 }
 
@@ -240,12 +229,12 @@ export function registerTerrainProtocols() {
     if (!dem || !faultDataAvailable) return { data: await emptyTile() };
     const cell = cellMeters(z, y);
     const s = slopeDegrees(dem, cell);
-    const f = faultProximity(z, x, y, buf, cell);
+    const f = faultProximity(z, x, y, buf);
     const sum = Math.max(1, ws + wf + ww);
     const out = new Uint8ClampedArray(65536 * 4);
     for (let i = 0; i < 65536; i++) {
       const S = slopeScore(s[i]);
-      const F = f ? f[i] / 255 : 0;
+      const F = f ? f[i] : 0;
       const idx = (ws * S + wf * F + ww * wet * S) / sum;
       for (let k = SUSC_CLASSES.length - 1; k >= 0; k--) if (idx >= SUSC_CLASSES[k].min) { out.set(SUSC_CLASSES[k].rgba, i * 4); break; }
     }
@@ -282,8 +271,8 @@ export async function terrainInspect(lon: number, lat: number, z = 11): Promise<
 
   const at = (i: number, j: number) => dem[Math.min(255, Math.max(0, j)) * 256 + Math.min(255, Math.max(0, i))];
   const cell = cellMeters(z, ty);
-  const dzdx = (at(px + 1, py - 1) + 2 * at(px + 1, py) + at(px + 1, py + 1) - at(px - 1, py - 1) - 2 * at(px - 1, py) - at(px - 1, py + 1)) / (8 * cell);
-  const dzdy = (at(px - 1, py + 1) + 2 * at(px, py + 1) + at(px + 1, py + 1) - at(px - 1, py - 1) - 2 * at(px, py - 1) - at(px + 1, py - 1)) / (8 * cell);
+  const dzdx = (at(px + 1, py - 1) + 2 * at(px + 1, py) + at(px + 1, py + 1) - at(px - 1, py - 1) - 2 * at(px - 1, py) - at(px - 1, py + 1)) / (4 * cell * span(px));
+  const dzdy = (at(px - 1, py + 1) + 2 * at(px, py + 1) + at(px + 1, py + 1) - at(px - 1, py - 1) - 2 * at(px, py - 1) - at(px + 1, py - 1)) / (4 * cell * span(py));
   const slope = (Math.atan(Math.hypot(dzdx, dzdy)) * 180) / Math.PI;
 
   return { elevation: Math.round(elev), slope: Math.round(slope) };

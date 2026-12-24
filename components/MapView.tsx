@@ -17,6 +17,7 @@ export interface MapApi {
   flyTo: (lng: number, lat: number, zoom?: number) => void;
   flyToLandmark: (view: { center: [number, number]; zoom: number; pitch: number; bearing: number }) => void;
   fitKazakhstan: () => void;
+  fitBounds: (bounds: [LL, LL]) => void;
   startFlyover: (path: LL[]) => void;
   stopFlyover: () => void;
 }
@@ -26,6 +27,10 @@ interface Props {
   visible: boolean; resizeKey: boolean; basemap: BasemapId; dark: boolean; focus: boolean; layers: Set<LayerId>; places: Place[]; lang: Lang;
   selectedId: string | null; onSelect: (id: string | null) => void; geo: Geo; quakes: FC; sites: SiteWatch[] | null;
   reports: Report[]; susc: SuscParams; terrain3d: boolean; tool: Tool; onMapClick: (lng: number, lat: number) => void;
+  /** a click on empty map, with no tool active */
+  onInspect: (lng: number, lat: number) => void;
+  /** changes whenever a panel over the map opens, closes or fills, so the popup or pin can move clear of it */
+  overlayKey: string;
   profilePath: LL[]; draft: LL | null; initialView: View | null; onMove: (v: View) => void; onNotice: (m: string) => void;
   apiRef: { current: MapApi | null };
   sunAngle?: number;
@@ -152,7 +157,7 @@ function popupEl(layer: string, p: Record<string, any>, lang: Lang): HTMLElement
     root.append(el('div', `${t(lang, 'Source:')} GEM Global Active Faults database. ${t(lang, 'Fault map is incomplete: some well-known Almaty-area faults are missing.')}`, 'popup-src'));
   } else if (layer === 'cities-circle') {
     root.append(el('strong', localCity(String(p.name), lang)), el('div', regionOf(String(p.region || ''), lang), 'popup-sub'));
-    row(root, 'Population (Natural Earth)', formatNumber(lang, Number(p.pop)), lang);
+    row(root, p.popYear ? 'Population, 2021 census' : 'Population, 1 October 2026', formatNumber(lang, Number(p.pop)), lang);
     row(root, 'Nearest mapped active fault', p.faultKm == null ? null : `${p.faultKm} km`, lang);
     root.append(el('div', t(lang, 'Fault distance uses an incomplete fault map; a large distance does not mean no hazard.'), 'popup-src'));
   } else if (layer === 'triggers-circle') {
@@ -226,6 +231,7 @@ export default function MapView(props: Props) {
   const flyoverPausedRef = useRef(false);
   const flyoverTimeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
   const hudTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inspectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const P = useRef(props);
@@ -343,6 +349,47 @@ export default function MapView(props: Props) {
       essential: true,
     });
     terrainCameraApplied.current = true;
+  };
+
+  /** Pan just enough that the open popup, or the picked point, is not cut off by the map edge or hidden by a panel. */
+  const reveal = useCallback((tries = 2) => {
+    const map = mapRef.current;
+    if (!map || !ready.current || !P.current.visible || flyoverActiveRef.current) return;
+    if (map.isMoving()) { map.once('moveend', () => reveal(tries)); return; }
+    const frame = map.getContainer().getBoundingClientRect();
+    let target: { left: number; right: number; top: number; bottom: number };
+    if (popup.current?.isOpen()) target = popup.current.getElement().getBoundingClientRect();
+    else if (P.current.draft) {
+      const at = map.project(P.current.draft);
+      const x = frame.left + at.x, y = frame.top + at.y;
+      target = { left: x - 16, right: x + 16, top: y - 16, bottom: y + 16 };
+    } else return;
+    const safe = { left: frame.left + 6, right: frame.right - 6, top: frame.top + 12, bottom: frame.bottom - 12 };
+    map.getContainer().parentElement?.querySelectorAll('.floating-panel, .dock > *, .map-actions > *, .legend').forEach((node) => {
+      const r = node.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      if (r.width > frame.width * 0.7) safe.bottom = Math.min(safe.bottom, r.top - 12); // full-width sheet on phones
+      else if (node.classList.contains('legend')) { if (target.left < r.right && r.top > frame.top + frame.height / 2) safe.bottom = Math.min(safe.bottom, r.top - 8); }
+      else if (target.bottom < r.top || target.top > r.bottom) return;
+      else if (r.left + r.width / 2 > frame.left + frame.width / 2) safe.right = Math.min(safe.right, r.left - 12);
+      else safe.left = Math.max(safe.left, r.right + 12);
+    });
+    // When it cannot fit, the top left corner wins: that is where the title is.
+    const dx = target.left < safe.left ? target.left - safe.left : target.right > safe.right ? Math.min(target.right - safe.right, target.left - safe.left) : 0;
+    const dy = target.top < safe.top ? target.top - safe.top : target.bottom > safe.bottom ? Math.min(target.bottom - safe.bottom, target.top - safe.top) : 0;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    map.panBy([dx, dy], { duration: 300 });
+    if (tries > 1) map.once('moveend', () => reveal(tries - 1)); // the popup can change side while moving
+  }, []);
+  const showPopup = (map: MLMap, target: PopupTarget, offset: number, onClosed?: () => void) => {
+    popupTarget.current = target;
+    popup.current = new maplibregl.Popup({ maxWidth: '300px', offset }).setLngLat(target.coordinates).setDOMContent(popupEl(target.layer, target.properties, P.current.lang)).addTo(map);
+    localizePopupClose(map, P.current.lang);
+    popup.current.on('close', () => { if (popupTarget.current === target) { popupTarget.current = null; onClosed?.(); } });
+    // MapLibre focuses the first link, which can scroll a long popup past its title
+    const content = popup.current.getElement().querySelector('.popup');
+    if (content) content.scrollTop = 0;
+    requestAnimationFrame(() => reveal());
   };
 
   const sync = useRef(() => {});
@@ -517,11 +564,24 @@ export default function MapView(props: Props) {
     // The attribution starts collapsed behind its (i) button so the long credit line does not cover the legend.
     map.once('load', () => map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
 
+    // A camera move made while the style loads would be cancelled by the resize that follows it, so the latest one waits.
+    let pendingMove: (() => void) | null = null;
+    const whenReady = (move: () => void) => { if (ready.current) move(); else pendingMove = move; };
+
     P.current.apiRef.current = {
       capture: () => { try { return map.getCanvas().toDataURL('image/png'); } catch { return null; } },
-      flyTo: (lng, lat, zoom = 9) => map.flyTo({ center: [lng, lat], zoom, speed: 1.2 }),
-      flyToLandmark: ({ center, zoom, pitch, bearing }) => map.flyTo({ center, zoom, pitch, bearing, speed: 1.25, curve: 1.4, essential: true }),
+      flyTo: (lng, lat, zoom = 9) => whenReady(() => map.flyTo({ center: [lng, lat], zoom, speed: 1.2 })),
+      flyToLandmark: ({ center, zoom, pitch, bearing }) => {
+        // This flight sets its own tilt; the tilt that comes with switching 3D on would cancel it.
+        terrainCameraApplied.current = true;
+        whenReady(() => {
+          // Terrain has to be on before the flight starts: added midway, the camera has no starting height and drawing stops.
+          try { if (!map.getTerrain()) map.setTerrain({ source: 'dem', exaggeration: 1.15 }); } catch { /* ignore */ }
+          map.flyTo({ center, zoom, pitch, bearing, speed: 1.25, curve: 1.4, essential: true });
+        });
+      },
       fitKazakhstan: () => map.fitBounds([[46.2, 40.4], [87.6, 55.6]], { padding: fitPadding(map.getContainer().clientWidth), pitch: 0, bearing: 0 }),
+      fitBounds: (b) => whenReady(() => map.fitBounds(b, { padding: fitPadding(map.getContainer().clientWidth) })),
       startFlyover,
       stopFlyover,
     };
@@ -566,6 +626,8 @@ export default function MapView(props: Props) {
         map.triggerRepaint();
         if (shouldApplyTerrainCamera && P.current.terrain3d && !terrainCameraApplied.current && !flyoverActiveRef.current) applyTerrainCamera(map);
         if (map.loaded()) setMapLoading(false);
+        if (pendingMove) { pendingMove(); pendingMove = null; }
+        reveal(); // a shared link opens with its popup or report already showing
       });
       mapLoadingTimer = setTimeout(() => setMapLoading(false), 2000);
     };
@@ -626,22 +688,27 @@ export default function MapView(props: Props) {
       const layers = INTERACTIVE.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none');
       const box = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]] as [[number, number], [number, number]];
       const f = map.queryRenderedFeatures(box, { layers })[0];
-      if (!f) return;
+      const second = inspectTimer.current;
+      if (second) { clearTimeout(second); inspectTimer.current = null; }
+      if (!f) {
+        // Wait briefly: a second click means the visitor is double-clicking to zoom.
+        if (second || flyoverActiveRef.current) return;
+        inspectTimer.current = setTimeout(() => { inspectTimer.current = null; P.current.onInspect(e.lngLat.lng, e.lngLat.lat); }, 280);
+        return;
+      }
       if (f.layer.id === 'places-circle') { P.current.onSelect(String(f.properties?.id)); return; }
       popupTarget.current = null;
       popup.current?.remove();
-      const target = { layer: f.layer.id, properties: f.properties ?? {}, coordinates: [e.lngLat.lng, e.lngLat.lat] as [number, number] };
-      popupTarget.current = target;
-      popup.current = new maplibregl.Popup({ maxWidth: '300px', offset: 10 }).setLngLat(target.coordinates).setDOMContent(popupEl(target.layer, target.properties, P.current.lang)).addTo(map);
-      localizePopupClose(map, P.current.lang);
-      popup.current.on('close', () => { if (popupTarget.current === target) popupTarget.current = null; });
+      showPopup(map, { layer: f.layer.id, properties: f.properties ?? {}, coordinates: [e.lngLat.lng, e.lngLat.lat] }, 10);
     });
     return () => {
       if (hudTimer.current) clearTimeout(hudTimer.current);
+      if (inspectTimer.current) clearTimeout(inspectTimer.current);
       if (mapStartupTimer) clearTimeout(mapStartupTimer);
       if (mapLoadingTimer) clearTimeout(mapLoadingTimer);
       stopFlyover();
       unsubscribeDem();
+      popupTarget.current = null; // taking the map down is not the visitor closing the popup
       popup.current?.remove();
       map.remove();
       mapRef.current = null;
@@ -682,10 +749,7 @@ export default function MapView(props: Props) {
     popup.current?.remove();
     const place = target.layer === 'places-circle' ? PLACES.find((item) => item.id === String(target.properties.id)) : undefined;
     const localizedTarget = place ? { ...target, properties: placeProps(place, props.lang) } : target;
-    popupTarget.current = localizedTarget;
-    popup.current = new maplibregl.Popup({ maxWidth: '300px', offset: 10 }).setLngLat(localizedTarget.coordinates).setDOMContent(popupEl(localizedTarget.layer, localizedTarget.properties, props.lang)).addTo(map);
-    localizePopupClose(map, props.lang);
-    popup.current.on('close', () => { if (popupTarget.current === localizedTarget) popupTarget.current = null; });
+    showPopup(map, localizedTarget, 10, place && (() => { if (P.current.selectedId === place.id) P.current.onSelect(null); }));
   }, [props.lang]);
 
   useEffect(() => {
@@ -703,8 +767,7 @@ export default function MapView(props: Props) {
     if (!map) return;
     if (props.terrain3d) {
       if (flyoverActiveRef.current) terrainCameraApplied.current = true;
-      else if (ready.current) applyTerrainCamera(map);
-      else terrainCameraApplied.current = false;
+      else if (ready.current && !terrainCameraApplied.current) applyTerrainCamera(map);
     }
     else {
       terrainCameraApplied.current = false;
@@ -721,12 +784,15 @@ export default function MapView(props: Props) {
     const place = props.places.find((x) => x.id === props.selectedId);
     if (!place) return;
     map.flyTo({ center: [place.lon, place.lat], zoom: Math.max(map.getZoom(), 9), speed: 1.2 });
-    const target = { layer: 'places-circle', properties: placeProps(place, props.lang), coordinates: [place.lon, place.lat] as [number, number] };
-    popupTarget.current = target;
-    popup.current = new maplibregl.Popup({ maxWidth: '300px', offset: 14 }).setLngLat(target.coordinates).setDOMContent(popupEl(target.layer, target.properties, props.lang)).addTo(map);
-    localizePopupClose(map, props.lang);
-    popup.current.on('close', () => { if (popupTarget.current === target) { popupTarget.current = null; P.current.selectedId === place.id && P.current.onSelect(null); } });
+    showPopup(map, { layer: 'places-circle', properties: placeProps(place, props.lang), coordinates: [place.lon, place.lat] }, 14,
+      () => { if (P.current.selectedId === place.id) P.current.onSelect(null); });
   }, [props.selectedId]);
+
+  useEffect(() => {
+    // two frames: the panel positions itself after its first paint
+    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => reveal()); });
+    return () => cancelAnimationFrame(id);
+  }, [props.overlayKey, props.draft, reveal]);
 
   return <>
     <div ref={box} className="map-canvas" aria-label={t(props.lang, 'Map')} />

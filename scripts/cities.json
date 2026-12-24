@@ -1,0 +1,749 @@
+{
+ "population": {
+  "source": "Bureau of National Statistics of Kazakhstan, population by region, city, district, district centre and settlement, table 3",
+  "url": "https://stat.gov.kz/api/iblock/element/341323/file/ru/",
+  "asOf": "2026-10-01",
+  "published": "2026-11-13"
+ },
+ "positions": "OpenStreetMap place nodes (© OpenStreetMap contributors, ODbL), read 2026-12-24 and compared with GeoNames, and with Wikidata where it had a match; Otegen Batyr from GeoNames (CC BY 4.0).",
+ "rule": "Every settlement of at least 15,000 people in the table, plus a few smaller towns kept from the earlier list. Figures are for the settlement itself, not its administrative area (г.а.).",
+ "exceptions": "Boralday is not in the table and uses the 2021 census (via citypopulation.de). Baikonur is left out: it lies outside the Natural Earth border used here. Balyqshy merged into Atyrau in 2013. Oytal was dropped: no current source supports its old figure of 22,673.",
+ "places": {
+  "Almaty": {
+   "row": "город Алматы",
+   "pop": 2392105,
+   "lon": 76.9457,
+   "lat": 43.2364,
+   "pos": "OSM node 26544289"
+  },
+  "Astana": {
+   "row": "город Астана",
+   "pop": 1707150,
+   "lon": 71.4305,
+   "lat": 51.1283,
+   "pos": "OSM node 27548009"
+  },
+  "Shymkent": {
+   "row": "город Шымкент",
+   "pop": 1320743,
+   "lon": 69.5883,
+   "lat": 42.3147,
+   "pos": "OSM node 1466716533"
+  },
+  "Aktobe": {
+   "row": "город Актобе",
+   "pop": 606037,
+   "lon": 57.2298,
+   "lat": 50.2837,
+   "pos": "OSM node 241035125"
+  },
+  "Karaganda": {
+   "row": "город Караганда",
+   "pop": 538686,
+   "lon": 73.1027,
+   "lat": 49.8161,
+   "pos": "OSM node 240865457"
+  },
+  "Taraz": {
+   "row": "город Тараз",
+   "pop": 490352,
+   "lon": 71.3769,
+   "lat": 42.9016,
+   "pos": "OSM node 240470924"
+  },
+  "Oskemen": {
+   "row": "город Усть-каменогорск",
+   "pop": 360772,
+   "lon": 82.6275,
+   "lat": 49.9484,
+   "pos": "OSM node 240993564"
+  },
+  "Pavlodar": {
+   "row": "город Павлодар",
+   "pop": 336126,
+   "lon": 76.9455,
+   "lat": 52.2858,
+   "pos": "OSM node 240872918"
+  },
+  "Atyrau": {
+   "row": "город Атырау",
+   "pop": 330390,
+   "lon": 51.9139,
+   "lat": 47.1067,
+   "pos": "OSM node 98022062"
+  },
+  "Semey": {
+   "row": "город Семей",
+   "pop": 315877,
+   "lon": 80.2497,
+   "lat": 50.4044,
+   "pos": "OSM node 27524816"
+  },
+  "Aktau": {
+   "row": "город Актау",
+   "pop": 307879,
+   "lon": 51.1682,
+   "lat": 43.6353,
+   "pos": "OSM node 729610410"
+  },
+  "Kyzylorda": {
+   "row": "город Кызылорда",
+   "pop": 289176,
+   "lon": 65.5036,
+   "lat": 44.8427,
+   "pos": "OSM node 241492821"
+  },
+  "Kostanay": {
+   "row": "город Костанай",
+   "pop": 279530,
+   "lon": 63.6326,
+   "lat": 53.2147,
+   "pos": "OSM node 448814768"
+  },
+  "Oral": {
+   "row": "город Уральск",
+   "pop": 260015,
+   "lon": 51.3708,
+   "lat": 51.2041,
+   "pos": "OSM node 1832841848"
+  },
+  "Turkistan": {
+   "row": "город Туркестан",
+   "pop": 250251,
+   "lon": 68.2704,
+   "lat": 43.3019,
+   "pos": "OSM node 214887132"
+  },
+  "Petropavlovsk": {
+   "row": "город Петропавловск",
+   "pop": 222326,
+   "lon": 69.1335,
+   "lat": 54.8668,
+   "pos": "OSM node 1457457600"
+  },
+  "Kokshetau": {
+   "row": "город Кокшетау",
+   "pop": 185805,
+   "lon": 69.3815,
+   "lat": 53.2852,
+   "pos": "OSM node 241542056"
+  },
+  "Taldyqorghan": {
+   "row": "город Талдыкорган",
+   "pop": 171563,
+   "lon": 78.382,
+   "lat": 45.0177,
+   "pos": "OSM node 241679356"
+  },
+  "Temirtau": {
+   "row": "город Темиртау",
+   "pop": 169647,
+   "lon": 72.9536,
+   "lat": 50.0588,
+   "pos": "OSM node 241455373"
+  },
+  "Ekibastuz": {
+   "row": "город Экибастуз",
+   "pop": 126197,
+   "lon": 75.3289,
+   "lat": 51.7276,
+   "pos": "OSM node 537561303"
+  },
+  "Rudniy": {
+   "row": "город Рудный",
+   "pop": 111440,
+   "lon": 63.1335,
+   "lat": 52.9645,
+   "pos": "OSM node 241549456"
+  },
+  "Kaskelen": {
+   "row": "г.Каскелен",
+   "pop": 90721,
+   "lon": 76.6304,
+   "lat": 43.1977,
+   "pos": "OSM node 1282416486"
+  },
+  "Zhezqazghan": {
+   "row": "город Жезказган",
+   "pop": 88816,
+   "lon": 67.7146,
+   "lat": 47.8043,
+   "pos": "OSM node 271203690"
+  },
+  "Zhanaozen": {
+   "row": "город Жанаозен",
+   "pop": 76317,
+   "lon": 52.8556,
+   "lat": 43.3381,
+   "pos": "OSM node 253063867"
+  },
+  "Kentau": {
+   "row": "город Кентау",
+   "pop": 73479,
+   "lon": 68.4996,
+   "lat": 43.5166,
+   "pos": "OSM node 241772277"
+  },
+  "Balqash": {
+   "row": "город Балхаш",
+   "pop": 72372,
+   "lon": 74.9773,
+   "lat": 46.8433,
+   "pos": "OSM node 244017974"
+  },
+  "Kosshy": {
+   "row": "г.Косшы",
+   "pop": 69849,
+   "lon": 71.3549,
+   "lat": 50.9754,
+   "pos": "OSM node 3764326166"
+  },
+  "Zachagansk": {
+   "row": "п.Зачаганск",
+   "pop": 68616,
+   "lon": 51.3057,
+   "lat": 51.181,
+   "pos": "OSM node 11524419696"
+  },
+  "Satpayev": {
+   "row": "город Сатпаев",
+   "pop": 67167,
+   "lon": 67.5306,
+   "lat": 47.9049,
+   "pos": "OSM node 271312178"
+  },
+  "Talgar": {
+   "row": "г.Талгар",
+   "pop": 66043,
+   "lon": 77.2395,
+   "lat": 43.3027,
+   "pos": "OSM node 27522202"
+  },
+  "Qulsary": {
+   "row": "г.Кульсары",
+   "pop": 64094,
+   "lon": 54.0129,
+   "lat": 46.9621,
+   "pos": "OSM node 253716507"
+  },
+  "Saryagash": {
+   "row": "г.Сарыагаш",
+   "pop": 61781,
+   "lon": 69.1705,
+   "lat": 41.4673,
+   "pos": "OSM node 244532522"
+  },
+  "Zharkent": {
+   "row": "г.Жаркент",
+   "pop": 59153,
+   "lon": 80.0027,
+   "lat": 44.1657,
+   "pos": "OSM node 243657575"
+  },
+  "Qonaev": {
+   "row": "город Қонаев",
+   "pop": 58572,
+   "lon": 77.0615,
+   "lat": 43.8552,
+   "pos": "OSM node 242465214"
+  },
+  "Alatau": {
+   "row": "город Алатау",
+   "pop": 58291,
+   "lon": 77.108,
+   "lat": 43.6739,
+   "pos": "OSM node 457864354"
+  },
+  "Beyneu": {
+   "row": "с.Бейнеу",
+   "pop": 56442,
+   "lon": 55.1862,
+   "lat": 45.3214,
+   "pos": "OSM node 253983700"
+  },
+  "Arys": {
+   "row": "город Арысь",
+   "pop": 54206,
+   "lon": 68.8135,
+   "lat": 42.4325,
+   "pos": "OSM node 241781833"
+  },
+  "Aksu (Pavlodar)": {
+   "row": "город Аксу",
+   "pop": 51591,
+   "lon": 76.9341,
+   "lat": 52.0354,
+   "pos": "OSM node 293607451"
+  },
+  "Uzynagash": {
+   "row": "с.Узынагаш",
+   "pop": 50352,
+   "lon": 76.316,
+   "lat": 43.2118,
+   "pos": "OSM node 243998902"
+  },
+  "Shchuchinsk": {
+   "row": "г.Щучинск",
+   "pop": 47547,
+   "lon": 70.1858,
+   "lat": 52.9387,
+   "pos": "OSM node 2028869783"
+  },
+  "Stepnogorsk": {
+   "row": "город Степногорск",
+   "pop": 47492,
+   "lon": 71.8805,
+   "lat": 52.3464,
+   "pos": "OSM node 339945971"
+  },
+  "Aiteke Bi": {
+   "row": "п.Айтеке би",
+   "pop": 46550,
+   "lon": 62.153,
+   "lat": 45.8449,
+   "pos": "OSM node 271077515"
+  },
+  "Shu": {
+   "row": "г.Шу",
+   "pop": 44948,
+   "lon": 73.7608,
+   "lat": 43.6088,
+   "pos": "OSM node 240505390"
+  },
+  "Ridder": {
+   "row": "город Риддер",
+   "pop": 43582,
+   "lon": 83.5062,
+   "lat": 50.3389,
+   "pos": "OSM node 244147213"
+  },
+  "Zhetysay": {
+   "row": "г.Жетысай",
+   "pop": 41537,
+   "lon": 68.3247,
+   "lat": 40.7771,
+   "pos": "OSM node 247318618"
+  },
+  "Esik": {
+   "row": "г.Есик",
+   "pop": 40009,
+   "lon": 77.4641,
+   "lat": 43.3533,
+   "pos": "OSM node 243743625"
+  },
+  "Ayakoz": {
+   "row": "г.Аягоз",
+   "pop": 39326,
+   "lon": 80.4366,
+   "lat": 47.9651,
+   "pos": "OSM node 5011408337"
+  },
+  "Korday": {
+   "row": "с.Кордай",
+   "pop": 39079,
+   "lon": 74.7145,
+   "lat": 43.043,
+   "pos": "OSM node 244458811"
+  },
+  "Shakhtinsk": {
+   "row": "город Шахтинск",
+   "pop": 37562,
+   "lon": 72.5948,
+   "lat": 49.7057,
+   "pos": "OSM node 301716913"
+  },
+  "Aral": {
+   "row": "г.Аральск",
+   "pop": 37282,
+   "lon": 61.6612,
+   "lat": 46.798,
+   "pos": "OSM node 271080647"
+  },
+  "Mangystau": {
+   "row": "с.Мангистау",
+   "pop": 36893,
+   "lon": 51.3047,
+   "lat": 43.6923,
+   "pos": "OSM node 3714027780"
+  },
+  "Shieli": {
+   "row": "с.Шиели",
+   "pop": 36819,
+   "lon": 66.741,
+   "lat": 44.176,
+   "pos": "OSM node 535064260"
+  },
+  "Boralday": {
+   "row": null,
+   "pop": 35863,
+   "popYear": 2021,
+   "lon": 76.859,
+   "lat": 43.3585,
+   "pos": "OSM node 3726640330"
+  },
+  "Zhanakorgan": {
+   "row": "с.Жанакорган",
+   "pop": 35283,
+   "lon": 67.2495,
+   "lat": 43.9098,
+   "pos": "OSM node 469687233"
+  },
+  "Aqsay": {
+   "row": "г.Аксай",
+   "pop": 35169,
+   "lon": 53.0115,
+   "lat": 51.1739,
+   "pos": "OSM node 435393175"
+  },
+  "Altai": {
+   "row": "г.Алтай",
+   "pop": 34634,
+   "lon": 84.2751,
+   "lat": 49.7242,
+   "pos": "OSM node 244198209"
+  },
+  "Kandyagash": {
+   "row": "г.Кандыагаш",
+   "pop": 34295,
+   "lon": 57.4239,
+   "lat": 49.4722,
+   "pos": "OSM node 254144883"
+  },
+  "Zhetiqara": {
+   "row": "г.Житикара",
+   "pop": 33999,
+   "lon": 61.2048,
+   "lat": 52.1905,
+   "pos": "OSM node 704397626"
+  },
+  "Lenger": {
+   "row": "г.Ленгер",
+   "pop": 33946,
+   "lon": 69.8873,
+   "lat": 42.1822,
+   "pos": "OSM node 244529371"
+  },
+  "Saran": {
+   "row": "город Сарань",
+   "pop": 33914,
+   "lon": 72.8285,
+   "lat": 49.8017,
+   "pos": "OSM node 271311686"
+  },
+  "Aksu (Turkistan)": {
+   "row": "с.Аксу",
+   "pop": 33876,
+   "lon": 69.8253,
+   "lat": 42.4234,
+   "pos": "OSM node 1297024443"
+  },
+  "Derkul": {
+   "row": "п.Деркул",
+   "pop": 33215,
+   "lon": 51.2927,
+   "lat": 51.256,
+   "pos": "OSM node 1832841860"
+  },
+  "Sarykemer": {
+   "row": "с.Сарыкемер",
+   "pop": 32974,
+   "lon": 71.512,
+   "lat": 43.0004,
+   "pos": "OSM node 1548401521"
+  },
+  "Otegen Batyr": {
+   "row": "с.Отеген Батыра",
+   "pop": 32698,
+   "lon": 77.0219,
+   "lat": 43.4185,
+   "pos": "GeoNames"
+  },
+  "Tasbuget": {
+   "row": "п.Тасбугет",
+   "pop": 31277,
+   "lon": 65.5548,
+   "lat": 44.7695,
+   "pos": "OSM node 3653299328"
+  },
+  "Lisakovsk": {
+   "row": "город Лисаковск",
+   "pop": 30669,
+   "lon": 62.4892,
+   "lat": 52.5459,
+   "pos": "OSM node 248057498"
+  },
+  "Khromtau": {
+   "row": "г.Хромтау",
+   "pop": 30394,
+   "lon": 58.4327,
+   "lat": 50.2578,
+   "pos": "OSM node 271183751"
+  },
+  "Shardara": {
+   "row": "г.Шардара",
+   "pop": 30286,
+   "lon": 67.9753,
+   "lat": 41.2559,
+   "pos": "OSM node 247319161"
+  },
+  "Tobyl": {
+   "row": "г.Тобыл",
+   "pop": 29428,
+   "lon": 63.7031,
+   "lat": 53.2071,
+   "pos": "OSM node 1630461155"
+  },
+  "Atbasar": {
+   "row": "г.Атбасар",
+   "pop": 29427,
+   "lon": 68.3573,
+   "lat": 51.8097,
+   "pos": "OSM node 303913171"
+  },
+  "Tekeli": {
+   "row": "город Текели",
+   "pop": 29243,
+   "lon": 78.7629,
+   "lat": 44.8615,
+   "pos": "OSM node 242793665"
+  },
+  "Abay (Karaganda)": {
+   "row": "г.Абай",
+   "pop": 28068,
+   "lon": 72.8722,
+   "lat": 49.6299,
+   "pos": "OSM node 299923721"
+  },
+  "Kazygurt": {
+   "row": "с.Казыгурт",
+   "pop": 27592,
+   "lon": 69.3857,
+   "lat": 41.7588,
+   "pos": "OSM node 2111854093"
+  },
+  "Qaratau": {
+   "row": "г.Каратау",
+   "pop": 27425,
+   "lon": 70.4649,
+   "lat": 43.1762,
+   "pos": "OSM node 240707056"
+  },
+  "Shalqar": {
+   "row": "г.Шалкар",
+   "pop": 27110,
+   "lon": 59.6159,
+   "lat": 47.8273,
+   "pos": "OSM node 271147978"
+  },
+  "Arqalyq": {
+   "row": "город Аркалык",
+   "pop": 26895,
+   "lon": 66.915,
+   "lat": 50.2533,
+   "pos": "OSM node 299982128"
+  },
+  "Turar Ryskulov": {
+   "row": "с. Турара Рыскулова",
+   "pop": 25626,
+   "lon": 70.3502,
+   "lat": 42.5344,
+   "pos": "OSM node 1952574888"
+  },
+  "Zhanatas": {
+   "row": "г.Жанатас",
+   "pop": 25213,
+   "lon": 69.7266,
+   "lat": 43.5568,
+   "pos": "OSM node 240711925"
+  },
+  "Abay (Turkistan)": {
+   "row": "с.Абай",
+   "pop": 23477,
+   "lon": 68.9523,
+   "lat": 41.3495,
+   "pos": "OSM node 1492994952"
+  },
+  "Algha": {
+   "row": "г.Алга",
+   "pop": 22308,
+   "lon": 57.3303,
+   "lat": 49.8963,
+   "pos": "OSM node 471942685"
+  },
+  "Shonzhy": {
+   "row": "с.Чунджа",
+   "pop": 21801,
+   "lon": 79.4659,
+   "lat": 43.5373,
+   "pos": "OSM node 243693248"
+  },
+  "Usharal": {
+   "row": "г.Ушарал",
+   "pop": 20225,
+   "lon": 80.9526,
+   "lat": 46.1761,
+   "pos": "OSM node 243235602"
+  },
+  "Zhosaly": {
+   "row": "с.Жосалы",
+   "pop": 19818,
+   "lon": 64.0849,
+   "lat": 45.484,
+   "pos": "OSM node 271100134"
+  },
+  "Tole Bi": {
+   "row": "а.Толе би",
+   "pop": 19623,
+   "lon": 73.7624,
+   "lat": 43.6818,
+   "pos": "OSM node 1952946568"
+  },
+  "Sholakkorgan": {
+   "row": "с.Шолаккорган",
+   "pop": 19478,
+   "lon": 69.1769,
+   "lat": 43.7667,
+   "pos": "OSM node 1496102346"
+  },
+  "Karabulak": {
+   "row": "с.Карабулак",
+   "pop": 19116,
+   "lon": 78.4912,
+   "lat": 44.9082,
+   "pos": "OSM node 242792776"
+  },
+  "Kulan": {
+   "row": "с.Кулан",
+   "pop": 18345,
+   "lon": 72.7082,
+   "lat": 42.9108,
+   "pos": "OSM node 297596160"
+  },
+  "Temirlan": {
+   "row": "с.Темирлановка",
+   "pop": 18096,
+   "lon": 69.2581,
+   "lat": 42.6,
+   "pos": "OSM node 2042658769"
+  },
+  "Makinsk": {
+   "row": "г.Макинск",
+   "pop": 17795,
+   "lon": 70.4182,
+   "lat": 52.6329,
+   "pos": "OSM node 453920694"
+  },
+  "Zaysan": {
+   "row": "г.Зайсан",
+   "pop": 17735,
+   "lon": 84.8718,
+   "lat": 47.4672,
+   "pos": "OSM node 2623402075"
+  },
+  "Shemonaikha": {
+   "row": "г.Шемонаиха",
+   "pop": 17719,
+   "lon": 81.9155,
+   "lat": 50.6287,
+   "pos": "OSM node 311797652"
+  },
+  "Ushtobe": {
+   "row": "г.Уштобе",
+   "pop": 17296,
+   "lon": 77.9838,
+   "lat": 45.2514,
+   "pos": "OSM node 534084948"
+  },
+  "Merke": {
+   "row": "с.Мерке",
+   "pop": 17095,
+   "lon": 73.1861,
+   "lat": 42.8651,
+   "pos": "OSM node 244526819"
+  },
+  "Sarqan": {
+   "row": "г.Сарканд",
+   "pop": 17094,
+   "lon": 79.9155,
+   "lat": 45.4109,
+   "pos": "OSM node 243324293"
+  },
+  "Balpyk Bi": {
+   "row": "с.Балпык би",
+   "pop": 16979,
+   "lon": 78.2331,
+   "lat": 44.9013,
+   "pos": "OSM node 243487112"
+  },
+  "Zhanaarka": {
+   "row": "п.Жаңаарқа",
+   "pop": 16957,
+   "lon": 71.6356,
+   "lat": 48.6862,
+   "pos": "OSM node 271293913"
+  },
+  "Myrzakent": {
+   "row": "п. Мырзакент",
+   "pop": 16712,
+   "lon": 68.55,
+   "lat": 40.6655,
+   "pos": "OSM node 247318736"
+  },
+  "Shetpe": {
+   "row": "с.Шетпе",
+   "pop": 16408,
+   "lon": 52.1556,
+   "lat": 44.1413,
+   "pos": "OSM node 476263135"
+  },
+  "Inderbor": {
+   "row": "п.Индерборский",
+   "pop": 16304,
+   "lon": 51.7479,
+   "lat": 48.561,
+   "pos": "OSM node 253725345"
+  },
+  "Urzhar": {
+   "row": "с.Урджар",
+   "pop": 16111,
+   "lon": 81.6214,
+   "lat": 47.096,
+   "pos": "OSM node 243465319"
+  },
+  "Zhalagash": {
+   "row": "с.Жалагаш",
+   "pop": 15932,
+   "lon": 64.6809,
+   "lat": 45.0809,
+   "pos": "OSM node 2264861871"
+  },
+  "Embi": {
+   "row": "г.Эмба",
+   "pop": 12343,
+   "lon": 58.1454,
+   "lat": 48.8338,
+   "pos": "OSM node 271125900"
+  },
+  "Erymentau": {
+   "row": "г.Ерейментау",
+   "pop": 11528,
+   "lon": 73.1033,
+   "lat": 51.6199,
+   "pos": "OSM node 298109357"
+  },
+  "Qarazhal": {
+   "row": "город Каражал",
+   "pop": 7834,
+   "lon": 70.7936,
+   "lat": 48.0045,
+   "pos": "OSM node 271292059"
+  },
+  "Derzhavinsk": {
+   "row": "г.Державинск",
+   "pop": 6452,
+   "lon": 66.3139,
+   "lat": 51.0991,
+   "pos": "OSM node 410079696"
+  }
+ }
+}

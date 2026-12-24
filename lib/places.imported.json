@@ -77,7 +77,7 @@
     "verification": "C",
     "year": 2015,
     "trigger": "Dam embankment collapse",
-    "note": "NASA COOLR report point; this is not a mapped landslide boundary.",
+    "note": "NASA COOLR report point; this is not a mapped landslide boundary. NASA files the trigger as a dam collapse; its description reports a moraine-dammed lake overflowing at the Kargaly glacier.",
     "source": "NASA Global Landslide Catalog (COOLR)",
     "sourceLinks": [
       {

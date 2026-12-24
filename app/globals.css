@@ -131,6 +131,8 @@ main { flex: 1; min-height: 0; }
 .count-row .reset-btn { border: 0; background: none; color: var(--accent); font-family: var(--sans); font-size: 13px; font-weight: 700; }
 .list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 .list li { border-bottom: 1px solid var(--line); }
+.list .list-group { padding: 10px 16px 6px; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.item > svg { flex: none; margin-top: 3px; color: var(--muted); }
 .empty { padding: 20px 16px; color: var(--muted); }
 .item { display: flex; gap: 10px; width: 100%; padding: 12px 16px; border: 0; background: transparent; text-align: left; align-items: flex-start; }
 .item:hover { background: var(--soft); }
@@ -229,6 +231,8 @@ button.status-item:hover { background: var(--soft); }
 
 /* floating panels (earthquake filter, profile, rain, near me) and the dock (susceptibility, report form) */
 .floating-panel { position: absolute; z-index: 7; width: 330px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
+/* right-hand panels stop below the Layers and Tools buttons and scroll inside */
+.floating-panel:not(.floating-profile) { max-height: max(300px, calc(100% - 120px)); }
 .floating-panel.floating-profile { width: min(620px, calc(100% - 16px)); }
 .panel-drag-handle { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 5px 5px 13px; border-bottom: 1px solid var(--line); cursor: grab; touch-action: none; user-select: none; }
 .panel-drag-handle:active { cursor: grabbing; }
@@ -268,9 +272,22 @@ input[type='range'] { display: block; width: 100%; margin: 6px 0 0; accent-color
 .stat-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .stat-val { font-family: var(--mono); font-size: 15px; font-weight: 500; }
 .stat-sub { font-size: 11px; color: var(--muted); }
+.band-watch { color: var(--watch-ink); }
+.band-elevated { color: var(--warn-ink); }
 .weather-chart-label { margin-bottom: 4px; font-size: 11.5px; color: var(--muted); }
 .weather-key, .chart-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 8px; font-size: 11.5px; color: var(--muted); }
 .locate-weather-section { margin-bottom: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.panel .place-name { margin-bottom: 4px; }
+.panel .place-line { margin: 4px 0 0; }
+.place-line b { font-family: var(--mono); font-weight: 500; font-size: 15px; }
+.locate-weather-section p.small { margin: 4px 0 0; }
+.place-records { list-style: none; margin: 4px 0 0; padding: 0; }
+.place-records button { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 4px; border: 0; border-radius: var(--r); background: transparent; color: var(--ink); text-align: left; }
+.place-records button:hover { background: var(--soft); }
+.place-records .dot { width: 9px; height: 9px; margin-top: 5px; }
+.place-records span { flex: 1; min-width: 0; }
+.place-records b { flex: none; font-family: var(--mono); font-weight: 500; font-size: 12px; }
+.panel .place-limits { margin: 12px 0 0; }
 .locate-rain-row { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
 .locate-rain-row b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
 
@@ -281,6 +298,8 @@ input[type='range'] { display: block; width: 100%; margin: 6px 0 0; accent-color
 .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--panel); }
 .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--panel); }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--panel); }
+.maplibregl-popup { z-index: 3; } /* above the scale bar and attribution */
+.popup { max-height: min(60dvh, 460px); overflow-y: auto; overscroll-behavior: contain; }
 .maplibregl-popup-close-button { width: 28px; height: 28px; font-size: 18px; color: var(--muted); }
 .popup { font-size: 12.5px; }
 .popup strong { display: block; padding-right: 20px; font-size: 14.5px; line-height: 1.25; letter-spacing: -0.01em; }
@@ -482,11 +501,11 @@ table.compact td:nth-child(-n+4) { font-family: var(--mono); font-size: 12px; wh
   .data-banner { top: 104px; }
   .notice { bottom: 24px; }
   .terrain-hud { display: none; }
-  .floating-panel, .floating-panel.floating-profile { left: 8px !important; right: 8px; top: auto !important; bottom: 20px; width: auto; max-width: none; max-height: min(66%, calc(100% - 64px)); z-index: 11; }
+  .floating-panel:not(.floating-profile), .floating-panel.floating-profile { left: 8px !important; right: 8px; top: auto !important; bottom: 20px; width: auto; max-width: none; max-height: min(66%, calc(100% - 64px)); z-index: 11; }
   .panel-drag-handle { cursor: default; }
   .dock { top: auto; left: 8px; right: 8px; bottom: 20px; width: auto; max-width: none; max-height: min(70%, calc(100% - 64px)); z-index: 7; }
   .maplibregl-popup { max-width: min(320px, calc(100vw - 32px)) !important; }
-  .maplibregl-popup-content { max-height: min(48dvh, 380px); overflow-y: auto; }
+  .popup { max-height: min(42dvh, 340px); }
 
   .page { padding: 22px 16px max(40px, env(safe-area-inset-bottom)); }
   .page h2 { font-size: 25px; }

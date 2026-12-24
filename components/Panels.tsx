@@ -5,6 +5,8 @@ import { DEFAULT_SUSC, SUSC_CLASSES, type SuscParams } from '@/lib/terrain';
 import { profileToCsv, profileToGeoJson, type Profile } from '@/lib/profile';
 import type { Lang, LoadState, Quake, SiteWatch } from '@/lib/types';
 import { formatNumber, t } from '@/lib/i18n';
+import { nameOf, TYPE_META } from '@/lib/events';
+import { NEARBY_KM, NEARBY_MAG, type PlaceFacts, type PlacePoint } from '@/lib/place';
 import Icon from './Icon';
 
 export interface QuakeFilter { minMag: number; yFrom: number; yTo: number }
@@ -363,93 +365,98 @@ export function WeatherPanel({
   );
 }
 
-export interface LocateData {
-  lon: number;
-  lat: number;
-  elevation: number | null;
-  slope: number | null;
-  faultKm: number | null;
-  faultSlip: string | null;
-  inside: boolean;
-  siteWatch: SiteWatch | null;
-  weatherLoading: boolean;
-  weatherError: string | null;
+/** Terrain and rain for the picked point. Each loads on its own, so one failing never hides the other. */
+export interface PlaceLive {
+  terrain: { elevation: number; slope: number } | null;
+  terrainState: LoadState;
+  rain: SiteWatch | null;
+  rainState: LoadState;
 }
 
-export function LocatePanel({
-  data,
-  onClose,
-  lang,
-}: {
-  data: LocateData;
-  onClose: () => void;
-  lang: Lang;
-}) {
-  const { lon, lat, elevation, slope, faultKm, faultSlip, inside, siteWatch, weatherLoading, weatherError } = data;
-  const ns = lat >= 0 ? `${lat.toFixed(3)}° N` : `${Math.abs(lat).toFixed(3)}° S`;
-  const ew = lon >= 0 ? `${lon.toFixed(3)}° E` : `${Math.abs(lon).toFixed(3)}° W`;
+const slopeBand = (slope: number) => (slope >= 45 ? { label: 'Very steep cliff', level: 'elevated' } : slope >= 25 ? { label: 'Critical slope', level: 'elevated' } : slope >= 15 ? { label: 'Moderate slope', level: 'watch' } : { label: 'Gentle slope', level: 'low' });
 
-  let slopeCategory = { label: 'Gentle slope', badgeClass: 'pill lv-low' };
-  if (slope != null) {
-    if (slope >= 45) slopeCategory = { label: 'Very steep cliff', badgeClass: 'pill lv-elevated' };
-    else if (slope >= 25) slopeCategory = { label: 'Critical slope', badgeClass: 'pill lv-elevated' };
-    else if (slope >= 15) slopeCategory = { label: 'Moderate slope', badgeClass: 'pill lv-watch' };
-  }
+export function PlacePanel({ point, label, facts, live, quakeState, onRecord, onShare, lang }: {
+  point: PlacePoint; label: string; facts: PlaceFacts; live: PlaceLive; quakeState: LoadState; onRecord: (id: string) => void; onShare?: () => void; lang: Lang;
+}) {
+  const { lon, lat } = point;
+  const { terrain, terrainState, rain, rainState } = live;
+  const { inside, faultKm, faultSlip, quakes, records } = facts;
+  const coords = `${Math.abs(lat).toFixed(3)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(3)}° ${lon >= 0 ? 'E' : 'W'}`;
+  const band = terrain ? slopeBand(terrain.slope) : null;
+  const pending = (state: LoadState) => (state === 'loading' ? '…' : '–');
+  const mm = (v: number | null) => (v != null ? `${formatNumber(lang, v, { maximumFractionDigits: 0 })} mm` : '–');
+  const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
   return (
     <section className="panel locate-panel">
+      {label && <h3 className="place-name">{label}</h3>}
       <div className="locate-coords">
-        <span><b>{ns}, {ew}</b></span>
-        <span className={`pill ${inside ? 'lv-low' : 'lv-watch'}`}>
-          {t(lang, inside ? 'Inside Kazakhstan' : 'Outside Kazakhstan')}
-        </span>
+        <span><b>{coords}</b></span>
+        {inside != null && <span className={`pill ${inside ? 'lv-low' : 'lv-watch'}`}>{t(lang, inside ? 'Inside Kazakhstan' : 'Outside Kazakhstan')}</span>}
       </div>
 
       <div className="locate-stats-grid">
         <div className="locate-stat-card">
           <span className="stat-label">{t(lang, 'elevation')}</span>
-          <span className="stat-val">
-            {elevation != null ? `${formatNumber(lang, elevation)} m` : '–'}
-          </span>
+          <span className="stat-val">{terrain ? `${formatNumber(lang, terrain.elevation)} m` : pending(terrainState)}</span>
         </div>
         <div className="locate-stat-card">
           <span className="stat-label">{t(lang, 'Slope angle')}</span>
-          <span className="stat-val">
-            {slope != null ? `${slope}°` : '–'}
-          </span>
-          <span className={slopeCategory.badgeClass} >
-            {t(lang, slopeCategory.label)}
-          </span>
+          <span className="stat-val">{terrain ? `${terrain.slope}°` : pending(terrainState)}</span>
+          {band && <span className={`stat-sub band-${band.level}`}>{t(lang, band.label)}</span>}
         </div>
         <div className="locate-stat-card">
-          <span className="stat-label">{t(lang, 'Active faults')}</span>
-          <span className="stat-val">
-            {faultKm != null ? `${faultKm.toFixed(1)} km` : '–'}
-          </span>
-          {faultSlip && <span className="stat-sub">{faultSlip}</span>}
+          <span className="stat-label">{t(lang, 'Nearest mapped fault')}</span>
+          <span className="stat-val">{faultKm != null ? `${formatNumber(lang, faultKm, one)} km` : '–'}</span>
+          {faultKm != null && faultSlip && <span className="stat-sub">{t(lang, faultSlip)}</span>}
         </div>
       </div>
 
-      {weatherLoading && <p className="muted small">{t(lang, 'Loading live weather…')}</p>}
-      {weatherError && <p className="error small">{weatherError}</p>}
-      {siteWatch && (
-        <div className="locate-weather-section">
-          <div className="locate-weather-header">
-            <span className="stat-label">{t(lang, 'Rain screening')}</span>
-            <span className={`pill lv-${siteWatch.level}`}>
-              {t(lang, siteWatch.level === 'nodata' ? 'No data' : siteWatch.level === 'elevated' ? 'Elevated' : siteWatch.level === 'watch' ? 'Watch' : 'Low')}
-            </span>
-          </div>
-          <div className="locate-rain-row">
-            <span>{t(lang, 'Past 3 days')}: <b>{siteWatch.rainPast3 != null ? `${siteWatch.rainPast3.toFixed(0)} mm` : '–'}</b></span>
-            <span>{t(lang, 'Past 7 days')}: <b>{siteWatch.rainPast7 != null ? `${siteWatch.rainPast7.toFixed(0)} mm` : '–'}</b></span>
-            <span>{t(lang, 'Next 3 days')}: <b>{siteWatch.rainNext3 != null ? `${siteWatch.rainNext3.toFixed(0)} mm` : '–'}</b></span>
-          </div>
-          {siteWatch.melt && <span className="pill lv-watch">{t(lang, 'Warm after snow')}</span>}
+      <div className="locate-weather-section">
+        <div className="locate-weather-header">
+          <span className="stat-label">{t(lang, 'Rain screening')}</span>
+          {rain && <span className={`pill lv-${rain.level}`}>{t(lang, rain.level === 'nodata' ? 'No data' : rain.level === 'elevated' ? 'Elevated' : rain.level === 'watch' ? 'Watch' : 'Low')}</span>}
         </div>
-      )}
+        {rainState === 'loading' && <p className="muted small">{t(lang, 'Loading live weather…')}</p>}
+        {rainState === 'error' && <p className="error small">{t(lang, 'Weather could not be loaded.')}</p>}
+        {rain && (
+          <div className="locate-rain-row">
+            <span>{t(lang, 'Past 3 days')}: <b>{mm(rain.rainPast3)}</b></span>
+            <span>{t(lang, 'Past 7 days')}: <b>{mm(rain.rainPast7)}</b></span>
+            <span>{t(lang, 'Next 3 days')}: <b>{mm(rain.rainNext3)}</b></span>
+          </div>
+        )}
+        {rain?.melt && <span className="pill lv-watch">{t(lang, 'Warm after snow')}</span>}
+      </div>
 
-      <p className="muted small">{t(lang, 'Slope and elevation come from open elevation tiles and are approximate. The fault distance uses an incomplete fault map, so a long distance does not mean no hazard. Rain is a model estimate, not an official warning.')}</p>
+      <div className="locate-weather-section">
+        <span className="stat-label">{t(lang, 'Earthquakes M{mag}+ within {km} km since 1990', { mag: NEARBY_MAG, km: NEARBY_KM })}</span>
+        {quakes ? (
+          <p className="place-line">
+            <b>{formatNumber(lang, quakes.count)}</b>
+            {quakes.strongest && <> · {t(lang, 'strongest M {mag} in {year}', { mag: formatNumber(lang, quakes.strongest.mag, one), year: new Date(quakes.strongest.time).getUTCFullYear() })}</>}
+          </p>
+        ) : <p className="muted small">{t(lang, inside === false ? 'Not counted outside Kazakhstan: this catalogue only covers the country and its border area.' : quakeState === 'loading' ? 'Loading earthquake data…' : 'Earthquake data is unavailable. The USGS catalogue did not load.')}</p>}
+      </div>
+
+      <div className="locate-weather-section">
+        <span className="stat-label">{t(lang, 'Atlas records within {km} km', { km: NEARBY_KM })}</span>
+        {records.length ? (
+          <ul className="place-records">
+            {records.slice(0, 3).map(({ place, km }) => (
+              <li key={place.id}><button type="button" onClick={() => onRecord(place.id)}>
+                <i className="dot" style={{ background: TYPE_META[place.type].color }} />
+                <span>{nameOf(place, lang)}</span>
+                <b>{place.approx ? '≈ ' : ''}{formatNumber(lang, km, { maximumFractionDigits: 0 })} km</b>
+              </button></li>
+            ))}
+          </ul>
+        ) : <p className="muted small">{t(lang, 'None. The atlas holds only a few records, so this does not mean nothing has happened here.')}</p>}
+        {records.length > 3 && <p className="muted small">{t(lang, 'and {n} more', { n: records.length - 3 })}</p>}
+      </div>
+
+      {onShare && <button type="button" className="btn small" onClick={onShare}><Icon name="share" size={14} />{t(lang, 'Share this place')}</button>}
+      <p className="muted small place-limits">{t(lang, 'Slope and elevation come from open elevation tiles and are approximate. The fault distance uses an incomplete fault map, so a long distance does not mean no hazard. Rain is a model estimate, not an official warning.')}</p>
     </section>
   );
 }

@@ -4,17 +4,20 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { PLACES, REGIONS, SORTS, TYPE_META, TYPE_ORDER, detailText, nameOf, regionOf, typeLabel, triggerOf, type SortId } from '@/lib/events';
 import type { Lang, Place, PlaceType } from '@/lib/types';
 import { formatNumber, t } from '@/lib/i18n';
-import Icon from './Icon';
+import type { PlaceHit } from '@/lib/place';
+import Icon, { type IconName } from './Icon';
 
 export interface Filters { q: string; region: string; verification: string; sort: SortId }
 interface Props {
   filters: Filters; setFilters: (f: Filters) => void; types: Set<PlaceType>; toggleType: (t: PlaceType) => void;
   counts: Record<string, number>; shown: Place[]; lang: Lang; selectedId: string | null; onSelect: (id: string | null) => void; onReset: () => void;
-  activeFilters: number; inventoryNote: string; onDataHelp: () => void; onDownload: (format: 'csv' | 'geojson') => void;
+  placeHits: PlaceHit[]; onPlace: (hit: PlaceHit) => void; activeFilters: number; inventoryNote: string; onDataHelp: () => void; onDownload: (format: 'csv' | 'geojson') => void;
 }
 
 /** a category with no records at all is not offered as a filter */
 const TYPE_TOTALS = Object.fromEntries(TYPE_ORDER.map((type) => [type, PLACES.filter((p) => p.type === type).length])) as Record<PlaceType, number>;
+
+const HIT_ICON: Record<PlaceHit['kind'], IconName> = { city: 'city', region: 'map', landmark: 'mountain' };
 
 type Snap = 'peek' | 'half' | 'full';
 const NEXT_SNAP: Record<Snap, Snap> = { peek: 'half', half: 'full', full: 'peek' };
@@ -32,7 +35,7 @@ function useCompact() {
 }
 
 /** Desktop: a fixed column. Phone: a bottom sheet with three resting heights that can be dragged or tapped. */
-export default function Sidebar({ filters, setFilters, types, toggleType, counts, shown, lang, selectedId, onSelect, onReset, activeFilters, inventoryNote, onDataHelp, onDownload }: Props) {
+export default function Sidebar({ filters, setFilters, types, toggleType, counts, shown, lang, selectedId, onSelect, onReset, placeHits, onPlace, activeFilters, inventoryNote, onDataHelp, onDownload }: Props) {
   const compact = useCompact();
   const [snap, setSnap] = useState<Snap>('peek');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -76,6 +79,7 @@ export default function Sidebar({ filters, setFilters, types, toggleType, counts
   };
 
   const set = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
+  const go = (hit: PlaceHit) => { onPlace(hit); if (compact) setSnap('peek'); };
   const select = (id: string) => { onSelect(id); if (compact) setSnap('peek'); };
 
   return (
@@ -86,7 +90,7 @@ export default function Sidebar({ filters, setFilters, types, toggleType, counts
       <div className="side-head">
         <label className="search">
           <span className="sr-only">{t(lang, 'Search')}</span>
-          <input type="search" value={filters.q} onChange={(e) => set({ q: e.target.value })} onFocus={() => { if (compact && snap === 'peek') setSnap('half'); }} placeholder={t(lang, 'Search an event or place (Medeu, Kebin, Алматы)')} />
+          <input type="search" value={filters.q} onChange={(e) => set({ q: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && placeHits[0]) { e.currentTarget.blur(); go(placeHits[0]); } }} onFocus={() => { if (compact && snap === 'peek') setSnap('half'); }} placeholder={t(lang, 'Search an event or place (Medeu, Kebin, Алматы)')} />
         </label>
         <div className="filter-panel">
           <div className="filter-panel-head"><h2>{t(lang, 'Filters')}</h2><button type="button" onClick={onReset}>{t(lang, 'Reset filters')}</button></div>
@@ -125,7 +129,17 @@ export default function Sidebar({ filters, setFilters, types, toggleType, counts
         </button>
       </div>
       <ul className="list">
-        {shown.length === 0 && <li className="empty">{t(lang, 'Nothing matches. Clear a filter or search for a different name.')}</li>}
+        {placeHits.length > 0 && <li className="list-group">{t(lang, 'Places')}</li>}
+        {placeHits.map((hit) => (
+          <li key={hit.id}>
+            <button className="item" onClick={() => go(hit)}>
+              <Icon name={HIT_ICON[hit.kind]} />
+              <span className="item-main"><span className="item-title">{hit.name}</span><span className="item-sub">{hit.sub}</span></span>
+            </button>
+          </li>
+        ))}
+        {placeHits.length > 0 && shown.length > 0 && <li className="list-group">{t(lang, 'Records')}</li>}
+        {shown.length === 0 && placeHits.length === 0 && <li className="empty">{t(lang, 'Nothing matches. Clear a filter or search for a different name.')}</li>}
         {shown.map((p) => (
           <li key={p.id}>
             <button className={`item ${selectedId === p.id ? 'sel' : ''}`} onClick={() => select(p.id)}>

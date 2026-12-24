@@ -23,7 +23,7 @@ export const LAYERS: LayerDef[] = [
     legend: [{ color: '#ffe9a8', label: 'Screening index: low' }, { color: '#f9b348', label: 'Moderate' }, { color: '#e5552d', label: 'High' }, { color: '#9e1a3a', label: 'Very high' }] },
   { id: 'triggers', label: 'Rain triggers', group: 'Triggers', source: 'Open-Meteo live weather model data',
     legend: [{ color: '#4f8a3b', label: 'Rain screening: low', kind: 'dot' }, { color: '#c98a12', label: 'Watch', kind: 'dot' }, { color: '#b5401c', label: 'Elevated', kind: 'dot' }] },
-  { id: 'cities', label: 'Cities', group: 'Exposure and context', source: 'Natural Earth populated places', legend: [{ color: '#27353c', label: 'City; size follows population', kind: 'dot' }] },
+  { id: 'cities', label: 'Cities', group: 'Exposure and context', source: 'OpenStreetMap, Bureau of National Statistics', legend: [{ color: '#27353c', label: 'City; size follows population', kind: 'dot' }] },
   { id: 'rivers', label: 'Rivers', group: 'Exposure and context', source: 'Natural Earth', legend: [{ color: '#2d86c4', label: 'Rivers', kind: 'line' }] },
   { id: 'lakes', label: 'Lakes', group: 'Exposure and context', source: 'Natural Earth', legend: [{ color: '#a9d3ee', label: 'Lakes and seas' }] },
   { id: 'regions', label: 'Regions', group: 'Exposure and context', source: 'Natural Earth administrative boundaries', legend: [{ color: '#6b7c85', label: 'Region boundaries', kind: 'line' }] },

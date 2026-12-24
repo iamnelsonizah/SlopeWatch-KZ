@@ -15,7 +15,7 @@ export const LANDMARKS: Landmark[] = [
   {
     id: 'medeu',
     name: { en: 'Medeu Dam', ru: 'Плотина Медеу', kk: 'Медеу бөгеті' },
-    badge: { en: 'About 1,750 m · Mudflow dam', ru: 'Около 1 750 м · Защита от селей', kk: 'Шамамен 1 750 м · Селден қорғау' },
+    badge: { en: 'About 1,800 m · Mudflow dam', ru: 'Около 1 800 м · Защита от селей', kk: 'Шамамен 1 800 м · Селден қорғау' },
     desc: {
       en: 'Mudflow-protection dam across the Kishi (Malaya) Almatinka gorge above Almaty, built 1966–1972. It held the mudflow of 15 July 1973.',
       ru: 'Селезащитная плотина в ущелье Малой Алматинки над Алматы, построена в 1966–1972 годах. Задержала сель 15 июля 1973 года.',
