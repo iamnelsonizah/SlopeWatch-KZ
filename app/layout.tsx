@@ -3,6 +3,7 @@ import Script from 'next/script';
 import { IBM_Plex_Mono, Onest } from 'next/font/google';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './globals.css';
+import { LOAD_FAILURE_SCRIPT } from '@/lib/load-failure';
 
 // Both families draw every Kazakh letter (ә ғ қ ң ө ұ ү һ і); the same pair is used by the QazaqSu water atlas.
 const sans = Onest({ subsets: ['latin', 'cyrillic', 'cyrillic-ext'], variable: '--font-sans', display: 'swap' });
@@ -28,6 +29,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
+        {/* A plain script: next/script would wait for the very files whose failure it reports. */}
+        <script dangerouslySetInnerHTML={{ __html: LOAD_FAILURE_SCRIPT }} />
         <Script id="theme-bootstrap" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
       <body>{children}</body>

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { markAtlasStarted } from '@/lib/load-failure';
 import { BASEMAPS, type BasemapId } from '@/lib/basemaps';
 import { PLACES, nameOf, sortPlaces, type SortId } from '@/lib/events';
 import { segments, type LL } from '@/lib/geo';
@@ -36,7 +37,9 @@ import DataSources from './tabs/DataSources';
 import Community from './tabs/Community';
 import DataHelpDialog from './DataHelpDialog';
 
-const MapView = dynamic(() => import('./MapView'), { ssr: false, loading: () => <div className="map-canvas map-loading" /> });
+const EmptyMap = () => <div className="map-canvas map-loading" />;
+// If the map's files do not load, the rest of the atlas stays usable and lib/load-failure.ts asks for a reload.
+const MapView = dynamic(() => import('./MapView').then((m) => m.default).catch(() => EmptyMap), { ssr: false, loading: EmptyMap });
 
 const TABS = [
   { id: 'map', label: 'Map', short: 'Map', icon: 'map' }, { id: 'triggers', label: 'Trigger watch', short: 'Triggers', icon: 'rain' },
@@ -150,6 +153,7 @@ export default function Atlas() {
   const onMove = useCallback((v: View) => { viewRef.current = v; writeUrl(); }, [writeUrl]);
 
   const dark = themeMode === 'dark' || (themeMode === 'system' && systemDark);
+  useEffect(() => { markAtlasStarted(); }, []);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
