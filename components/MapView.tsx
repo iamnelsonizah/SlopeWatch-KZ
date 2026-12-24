@@ -7,6 +7,7 @@ import { noteOf, placeProps, placesToGeoJSON, PLACES, regionOf, triggerOf, typeL
 import { haversineKm, segments, type LL } from '@/lib/geo';
 import { FAULT_COLORS, type LayerId } from '@/lib/layers';
 import { contourTiles, DEM_TILES, onDemUnavailable, registerTerrainProtocols, setFaultLines, suscTiles, terrainInspect, type SuscParams } from '@/lib/terrain';
+import { keepCameraAboveGround } from '@/lib/terrain-camera';
 import { EMPTY_FC, type FC, type Lang, type Place, type Report, type SiteWatch } from '@/lib/types';
 import { formatNumber, localCity, localName, localQuakePlace, t } from '@/lib/i18n';
 
@@ -559,6 +560,7 @@ export default function MapView(props: Props) {
       attributionControl: { compact: true }, canvasContextAttributes: { preserveDrawingBuffer: true },
     });
     mapRef.current = map;
+    keepCameraAboveGround(map);
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
     // The attribution starts collapsed behind its (i) button so the long credit line does not cover the legend.
