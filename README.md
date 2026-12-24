@@ -61,7 +61,7 @@ Add `--dry` to preview an import.
 
 `npm test` checks every record (sources, dates, region, translations), the region map, city data, the slope, fault-distance and b-value calculations, and place search. It needs no network and takes a few seconds. Run it after changing data or code, and before a deploy.
 
-GitHub also runs the tests, the type check and the build on every push ([test.yml](.github/workflows/test.yml)). A failed run shows a red cross on the commit. It does not stop Cloudflare Pages from publishing `main`, so wait for the green tick on a branch before merging.
+GitHub also runs the tests, the type check and the build on every push ([test.yml](.github/workflows/test.yml)). A failed run shows a red cross on the commit. `main` is protected: GitHub refuses a commit there until its tests have passed, so push to a branch first, wait for the green tick, then merge.
 
 ## Community reports
 
